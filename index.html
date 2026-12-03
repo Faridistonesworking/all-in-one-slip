@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>All-in-One Offline Slip & Billing System</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- html2canvas for crisp 1-click PNG Image Download -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * {
@@ -14,13 +12,13 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
 
-    /* Base Slip Paper Styles */
+    /* Live Preview Paper Containers */
     .slip-sheet {
       background: #ffffff;
       color: #000000;
       width: 4in;
       min-height: 6in;
-      padding: 14px;
+      padding: 20px;
       border: 2px solid #000000;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
       display: flex;
@@ -32,20 +30,29 @@
     .slip-sheet.size-3inch {
       width: 3in;
       min-height: auto;
-      padding: 10px 8px;
-      border: 1px solid #cbd5e1;
+      padding: 18px 16px;
+      border: 2px solid #000000;
       font-size: 12px;
-      line-height: 1.35;
+      line-height: 1.4;
     }
 
     .slip-sheet.size-a4 {
       width: 100%;
       max-width: 720px;
       min-height: auto;
-      padding: 24px;
+      padding: 28px;
+      border: 2px solid #000000;
     }
 
-    /* Direct Thermal & A4 Print Isolation */
+    /* Clean Dashed Divider Bar */
+    .dashed-hr {
+      border: 0;
+      border-top: 1.5px dashed #000000;
+      margin: 10px 0;
+      width: 100%;
+    }
+
+    /* Print Isolation */
     @media print {
       body * {
         visibility: hidden !important;
@@ -59,19 +66,15 @@
         top: 0 !important;
         margin: 0 !important;
         box-shadow: none !important;
-        border: none !important;
         width: 100% !important;
         max-width: 100% !important;
-      }
-      #printableSlip.size-4x6 {
-        border: 2px solid #000000 !important;
       }
     }
   </style>
   <style id="dynamicPageStyle">
     @page {
-      size: 4in 6in;
-      margin: 0.08in;
+      size: 3in auto;
+      margin: 0.05in;
     }
   </style>
 </head>
@@ -88,8 +91,7 @@
         <!-- Business Profile Switcher -->
         <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
           <span class="text-[11px] uppercase font-bold text-slate-400">Sender:</span>
-          <select id="profileSwitcher" onchange="switchProfile(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer">
-          </select>
+          <select id="profileSwitcher" onchange="switchProfile(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer"></select>
         </div>
       </div>
 
@@ -265,21 +267,21 @@
         <input type="text" id="notes" placeholder="e.g. Fragile, Handle with care, Thank you for your order!" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
       </div>
 
-      <!-- PRIMARY ACTION BUTTONS: DIRECT PRINT, PNG IMAGE DOWNLOAD & WHATSAPP -->
+      <!-- PRIMARY ACTION BUTTONS: ZERO-SHIFT NATIVE PNG DOWNLOAD, WHATSAPP & PRINT -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button type="button" onclick="handleDirectPrint()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
-          <span>🖨️</span> <span>Direct Print</span>
-        </button>
-        <button type="button" onclick="downloadSlipImage()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+        <button type="button" onclick="exportSlipAsPng()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
           <span>🖼️</span> <span>Download PNG</span>
         </button>
         <button type="button" onclick="shareWhatsApp()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
           <span>📲</span> <span>WhatsApp Text</span>
         </button>
+        <button type="button" onclick="handleDirectPrint()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+          <span>🖨️</span> <span>Direct Print</span>
+        </button>
       </div>
 
       <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 px-1">
-        <span>* Clicking Print or Download auto-saves customer & slip offline.</span>
+        <span>* Crisp 3x High-DPI PNG ready for Shreyans Label Editor.</span>
         <button type="button" onclick="clearFormForNext()" class="text-blue-600 hover:underline font-bold">+ Clear / New Slip</button>
       </div>
     </section>
@@ -290,21 +292,21 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <h2 class="text-sm font-extrabold text-slate-800">Live Print & Image Preview</h2>
+            <h2 class="text-sm font-extrabold text-slate-800">Live Print & PNG Preview</h2>
           </div>
 
           <div class="flex items-center gap-2">
             <label for="paperSize" class="text-xs font-bold text-slate-600">Size:</label>
             <select id="paperSize" onchange="changePaperSize()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-blue-500">
+              <option value="3inch">3-Inch Thermal Roll</option>
               <option value="4x6">4x6 Thermal Label</option>
-              <option value="3inch">3-Inch Receipt Roll</option>
               <option value="a4">A4 / Half-Page</option>
             </select>
           </div>
         </div>
 
         <div class="bg-slate-200/80 rounded-xl p-4 flex-1 flex items-start justify-center overflow-x-auto">
-          <div id="printableSlip" class="slip-sheet size-4x6">
+          <div id="printableSlip" class="slip-sheet size-3inch">
             <!-- Rendered dynamically by JS -->
           </div>
         </div>
@@ -336,11 +338,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Business / Shop Name *</label>
-            <input type="text" id="profName" placeholder="e.g. Sharma Enterprises" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <input type="text" id="profName" placeholder="e.g. Faridi Stones" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number *</label>
-            <input type="text" id="profPhone" placeholder="e.g. +91-9876543210" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <input type="text" id="profPhone" placeholder="e.g. +91-9352937928" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -506,9 +508,6 @@
       } else if (mode === 'PACKING') {
         chkItems.checked = true;
         chkAmount.checked = false;
-      } else if (mode === 'COURIER') {
-        document.getElementById('paperSize').value = '4x6';
-        changePaperSize();
       }
 
       handleOptionToggle(false);
@@ -629,60 +628,64 @@
       };
     }
 
-    // ==========================================
-    // LIVE SLIP RENDERER
-    // ==========================================
-    function renderSlip() {
+    function getSlipDataSnapshot() {
       const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
-      const slipId = document.getElementById('slipId').value.trim();
-      const slipDate = document.getElementById('slipDate').value;
-      const paymentMode = document.getElementById('paymentMode').value;
-
-      const custName = document.getElementById('custName').value.trim() || 'Customer Name';
-      const custPhone = document.getElementById('custPhone').value.trim() || 'N/A';
-      const custAddress = document.getElementById('custAddress').value.trim();
-      const custPincode = document.getElementById('custPincode').value.trim();
-
-      const courierName = document.getElementById('courierName').value.trim();
-      const trackingId = document.getElementById('trackingId').value.trim();
-      const weightInfo = document.getElementById('weightInfo').value.trim();
-      const notes = document.getElementById('notes').value.trim();
-
-      const includeItems = document.getElementById('chkIncludeItems').checked;
-      const includeAmount = document.getElementById('chkIncludeAmount').checked;
-      const paperSize = document.getElementById('paperSize').value;
-
       const items = getFormItems();
       const pricing = calculatePricing(items);
-
-      // Badge ONLY for Courier and Packing modes. No 'TAX / RETAIL INVOICE' text anywhere.
       const modeBadge = currentMode === 'COURIER'
         ? 'SHIPPING LABEL'
         : (currentMode === 'PACKING' ? 'PACKING SLIP' : '');
 
+      return {
+        sender,
+        mode: currentMode,
+        modeBadge,
+        paperSize: document.getElementById('paperSize').value,
+        slipId: document.getElementById('slipId').value.trim(),
+        slipDate: document.getElementById('slipDate').value,
+        paymentMode: document.getElementById('paymentMode').value,
+        custName: document.getElementById('custName').value.trim() || 'Customer Name',
+        custPhone: document.getElementById('custPhone').value.trim() || 'N/A',
+        custAddress: document.getElementById('custAddress').value.trim(),
+        custPincode: document.getElementById('custPincode').value.trim(),
+        courierName: document.getElementById('courierName').value.trim(),
+        trackingId: document.getElementById('trackingId').value.trim(),
+        weightInfo: document.getElementById('weightInfo').value.trim(),
+        notes: document.getElementById('notes').value.trim(),
+        includeItems: document.getElementById('chkIncludeItems').checked,
+        includeAmount: document.getElementById('chkIncludeAmount').checked,
+        items,
+        pricing
+      };
+    }
+
+    // ==========================================
+    // LIVE HTML PREVIEW RENDERER
+    // ==========================================
+    function renderSlip() {
+      const d = getSlipDataSnapshot();
       const slipContainer = document.getElementById('printableSlip');
 
-      if (paperSize === '3inch') {
-        // ==========================================
-        // 3-INCH POS THERMAL ROLL RECEIPT LAYOUT
-        // ==========================================
+      if (d.paperSize === '3inch') {
         let itemsBlock3In = '';
-        if (includeItems && items.length > 0) {
+        if (d.includeItems && d.items.length > 0) {
           itemsBlock3In = `
-            <table style="width:100%; border-collapse:collapse; margin:6px 0; font-size:11.5px;">
+            <hr class="dashed-hr">
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
               <thead>
-                <tr style="border-top:1px dashed #000; border-bottom:1px dashed #000;">
-                  <th style="padding:4px 2px; text-align:left; font-weight:800;">Item</th>
-                  <th style="padding:4px 2px; text-align:right; font-weight:800;">Qty</th>
-                  ${includeAmount ? '<th style="padding:4px 2px; text-align:right; font-weight:800;">Rate</th><th style="padding:4px 2px; text-align:right; font-weight:800;">Amt</th>' : ''}
+                <tr>
+                  <th style="padding:3px 2px; text-align:left; font-weight:800;">Item</th>
+                  <th style="padding:3px 2px; text-align:right; font-weight:800;">Qty</th>
+                  ${d.includeAmount ? '<th style="padding:3px 2px; text-align:right; font-weight:800;">Rate</th><th style="padding:3px 2px; text-align:right; font-weight:800;">Amt</th>' : ''}
                 </tr>
               </thead>
               <tbody>
-                ${items.map((it, idx) => `
-                  <tr style="border-bottom:1px dotted #999;">
+                <tr><td colspan="${d.includeAmount ? 4 : 2}" style="padding:0;"><hr class="dashed-hr" style="margin:4px 0;"></td></tr>
+                ${d.items.map((it, idx) => `
+                  <tr>
                     <td style="padding:4px 2px; font-weight:600; word-break:break-word;">${idx + 1}. ${escapeHtml(it.name)}</td>
                     <td style="padding:4px 2px; text-align:right; white-space:nowrap;">${it.qty}</td>
-                    ${includeAmount ? `<td style="padding:4px 2px; text-align:right; white-space:nowrap;">${it.rate}</td><td style="padding:4px 2px; text-align:right; font-weight:700; white-space:nowrap;">${it.total.toFixed(2)}</td>` : ''}
+                    ${d.includeAmount ? `<td style="padding:4px 2px; text-align:right; white-space:nowrap;">${it.rate}</td><td style="padding:4px 2px; text-align:right; font-weight:700; white-space:nowrap;">${it.total.toFixed(2)}</td>` : ''}
                   </tr>
                 `).join('')}
               </tbody>
@@ -691,16 +694,17 @@
         }
 
         let totalsBlock3In = '';
-        if (includeAmount) {
+        if (d.includeAmount) {
           totalsBlock3In = `
-            <div style="border-top:1px dashed #000; padding-top:5px; margin-top:5px; font-size:11.5px; text-align:right; line-height:1.4;">
-              ${includeItems ? `<div>Subtotal: ₹${pricing.subTotal.toFixed(2)}</div>` : ''}
-              ${pricing.discount > 0 ? `<div>Discount: -₹${pricing.discount.toFixed(2)}</div>` : ''}
-              ${pricing.addGst && pricing.gstPercent > 0 ? `<div>GST (${pricing.gstPercent}%): ₹${pricing.gstAmount.toFixed(2)}</div>` : ''}
-              ${pricing.extraCharge > 0 ? `<div>Extra/Shipping: ₹${pricing.extraCharge.toFixed(2)}</div>` : ''}
-              <div style="font-size:14px; font-weight:900; border-top:1.5px solid #000; border-bottom:1.5px solid #000; padding:4px 0; margin-top:4px; display:flex; justify-content:space-between;">
+            <hr class="dashed-hr">
+            <div style="font-size:11.5px; text-align:right; line-height:1.45;">
+              ${d.includeItems ? `<div>Subtotal: ₹${d.pricing.subTotal.toFixed(2)}</div>` : ''}
+              ${d.pricing.discount > 0 ? `<div>Discount: -₹${d.pricing.discount.toFixed(2)}</div>` : ''}
+              ${d.pricing.addGst && d.pricing.gstPercent > 0 ? `<div>GST (${d.pricing.gstPercent}%): ₹${d.pricing.gstAmount.toFixed(2)}</div>` : ''}
+              ${d.pricing.extraCharge > 0 ? `<div>Extra/Shipping: ₹${d.pricing.extraCharge.toFixed(2)}</div>` : ''}
+              <div style="font-size:14px; font-weight:900; border-top:2px solid #000; border-bottom:2px solid #000; padding:6px 0; margin-top:6px; display:flex; justify-content:space-between;">
                 <span>TOTAL:</span>
-                <span>₹${pricing.grandTotal.toFixed(2)}</span>
+                <span>₹${d.pricing.grandTotal.toFixed(2)}</span>
               </div>
             </div>
           `;
@@ -708,80 +712,80 @@
 
         slipContainer.innerHTML = `
           <div>
-            <!-- Centered Business Header -->
-            <div style="text-align:center; padding-bottom:6px; border-bottom:1px dashed #000;">
-              <div style="font-weight:900; font-size:15px; text-transform:uppercase; letter-spacing:0.3px;">${escapeHtml(sender.name)}</div>
-              ${sender.tagline ? `<div style="font-size:10.5px; font-weight:600;">${escapeHtml(sender.tagline)}</div>` : ''}
-              <div style="font-size:10.5px; margin-top:2px;">${escapeHtml(sender.address)}</div>
-              <div style="font-size:11px; font-weight:700; margin-top:1px;">Ph: ${escapeHtml(sender.phone)}</div>
-              ${sender.gstin ? `<div style="font-size:10.5px; font-weight:700;">GSTIN: ${escapeHtml(sender.gstin)}</div>` : ''}
-              ${modeBadge ? `
-                <div style="margin-top:5px;">
-                  <span style="background:#000; color:#fff; padding:2px 8px; font-weight:800; font-size:10.5px; letter-spacing:0.5px;">${modeBadge}</span>
+            <div style="text-align:center;">
+              <div style="font-weight:900; font-size:16px; text-transform:uppercase; letter-spacing:0.4px; line-height:1.2;">${escapeHtml(d.sender.name)}</div>
+              ${d.sender.tagline ? `<div style="font-size:10.5px; font-weight:600; margin-top:2px;">${escapeHtml(d.sender.tagline)}</div>` : ''}
+              <div style="font-size:11px; margin-top:4px; line-height:1.35;">${escapeHtml(d.sender.address)}</div>
+              <div style="font-size:11.5px; font-weight:700; margin-top:4px;">Ph: ${escapeHtml(d.sender.phone)}</div>
+              ${d.sender.gstin ? `<div style="font-size:10.5px; font-weight:700; margin-top:2px;">GSTIN: ${escapeHtml(d.sender.gstin)}</div>` : ''}
+              ${d.modeBadge ? `
+                <div style="margin-top:8px; text-align:center;">
+                  <span style="display:inline-flex; align-items:center; justify-content:center; background:#000000; color:#ffffff; padding:6px 14px; font-weight:800; font-size:11px; line-height:1; letter-spacing:0.8px; border-radius:3px;">${d.modeBadge}</span>
                 </div>
               ` : ''}
             </div>
 
-            <!-- Slip Number & Date -->
-            <div style="display:flex; justify-content:space-between; font-size:11px; padding:5px 0; border-bottom:1px dashed #000;">
-              <div><strong>No:</strong> ${escapeHtml(slipId)}</div>
-              <div><strong>Date:</strong> ${escapeHtml(slipDate)}</div>
+            <hr class="dashed-hr">
+
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; gap:6px;">
+              <div><strong>No:</strong> ${escapeHtml(d.slipId)}</div>
+              <div><strong>Date:</strong> ${escapeHtml(d.slipDate)}</div>
             </div>
 
-            <!-- Customer Details -->
-            <div style="padding:6px 0; border-bottom:1px dashed #000; font-size:11.5px;">
-              <div style="font-size:10px; font-weight:800; text-transform:uppercase;">${currentMode === 'COURIER' ? 'DELIVER TO:' : 'CUSTOMER:'}</div>
-              <div style="font-weight:900; font-size:13px; margin-top:1px;">${escapeHtml(custName)}</div>
-              <div style="font-weight:700;">Mob: ${escapeHtml(custPhone)}</div>
-              ${custAddress ? `<div style="font-size:11px; margin-top:2px; white-space:pre-line;">${escapeHtml(custAddress)}${custPincode ? ` - <strong>${escapeHtml(custPincode)}</strong>` : ''}</div>` : (custPincode ? `<div style="font-weight:800;">PIN: ${escapeHtml(custPincode)}</div>` : '')}
+            <hr class="dashed-hr">
+
+            <div style="font-size:11.5px;">
+              <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:3px;">${d.mode === 'COURIER' ? 'DELIVER TO:' : 'CUSTOMER:'}</div>
+              <div style="font-weight:900; font-size:14px; line-height:1.25;">${escapeHtml(d.custName)}</div>
+              <div style="font-weight:700; font-size:12px; margin-top:2px;">Mob: ${escapeHtml(d.custPhone)}</div>
+              ${d.custAddress ? `<div style="font-size:11.5px; margin-top:4px; line-height:1.4; white-space:pre-line;">${escapeHtml(d.custAddress)}${d.custPincode ? ` - <strong>${escapeHtml(d.custPincode)}</strong>` : ''}</div>` : (d.custPincode ? `<div style="font-weight:800; margin-top:3px;">PIN: ${escapeHtml(d.custPincode)}</div>` : '')}
             </div>
 
-            <!-- Payment & Courier Meta -->
-            <div style="padding:5px 0; border-bottom:1px dashed #000; font-size:11px; line-height:1.4;">
-              <div><strong>Payment Mode:</strong> ${escapeHtml(paymentMode)}</div>
-              ${courierName ? `<div><strong>Courier:</strong> ${escapeHtml(courierName)}</div>` : ''}
-              ${trackingId ? `<div><strong>Tracking ID:</strong> ${escapeHtml(trackingId)}</div>` : ''}
-              ${weightInfo ? `<div><strong>Weight / Box:</strong> ${escapeHtml(weightInfo)}</div>` : ''}
+            <hr class="dashed-hr">
+
+            <div style="font-size:11.5px; line-height:1.45;">
+              <div><strong>Payment Mode:</strong> ${escapeHtml(d.paymentMode)}</div>
+              ${d.courierName ? `<div style="margin-top:2px;"><strong>Courier:</strong> ${escapeHtml(d.courierName)}</div>` : ''}
+              ${d.trackingId ? `<div style="margin-top:2px;"><strong>Tracking ID:</strong> ${escapeHtml(d.trackingId)}</div>` : ''}
+              ${d.weightInfo ? `<div style="margin-top:2px;"><strong>Weight / Box:</strong> ${escapeHtml(d.weightInfo)}</div>` : ''}
             </div>
 
             ${itemsBlock3In}
             ${totalsBlock3In}
           </div>
 
-          <!-- Thermal Footer -->
-          <div style="margin-top:8px;">
-            ${notes ? `<div style="font-size:10.5px; border-top:1px dashed #000; padding-top:4px; margin-bottom:4px;"><strong>Note:</strong> ${escapeHtml(notes)}</div>` : ''}
-            <div style="border-top:1px dashed #000; padding-top:6px; text-align:center; font-size:11px;">
-              <div style="font-weight:800;">*** THANK YOU! ***</div>
-              <div style="font-size:10px; margin-top:1px;">${escapeHtml(sender.name)}</div>
+          <div style="margin-top:10px;">
+            ${d.notes ? `<hr class="dashed-hr"><div style="font-size:10.5px;"><strong>Note:</strong> ${escapeHtml(d.notes)}</div>` : ''}
+            <hr class="dashed-hr">
+            <div style="text-align:center; font-size:11.5px;">
+              <div style="font-weight:800; letter-spacing:0.3px;">*** THANK YOU! ***</div>
+              <div style="font-size:10.5px; margin-top:2px;">${escapeHtml(d.sender.name)}</div>
             </div>
           </div>
         `;
         return;
       }
 
-      // ==========================================
-      // 4x6 THERMAL LABEL & A4 INVOICE LAYOUT
-      // ==========================================
+      // 4x6 & A4 Standard Preview
       let itemsBlockStandard = '';
-      if (includeItems && items.length > 0) {
+      if (d.includeItems && d.items.length > 0) {
         itemsBlockStandard = `
-          <table style="width:100%; border-collapse:collapse; margin:8px 0; font-size:12px;">
+          <table style="width:100%; border-collapse:collapse; margin:10px 0; font-size:12px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th style="border:1px solid #000; padding:4px 6px; text-align:left;">#</th>
-                <th style="border:1px solid #000; padding:4px 6px; text-align:left;">Item Description</th>
-                <th style="border:1px solid #000; padding:4px 6px; text-align:right;">Qty</th>
-                ${includeAmount ? '<th style="border:1px solid #000; padding:4px 6px; text-align:right;">Rate</th><th style="border:1px solid #000; padding:4px 6px; text-align:right;">Amount</th>' : ''}
+                <th style="border:1.5px solid #000; padding:5px 6px; text-align:left;">#</th>
+                <th style="border:1.5px solid #000; padding:5px 6px; text-align:left;">Item Description</th>
+                <th style="border:1.5px solid #000; padding:5px 6px; text-align:right;">Qty</th>
+                ${d.includeAmount ? '<th style="border:1.5px solid #000; padding:5px 6px; text-align:right;">Rate</th><th style="border:1.5px solid #000; padding:5px 6px; text-align:right;">Amount</th>' : ''}
               </tr>
             </thead>
             <tbody>
-              ${items.map((it, idx) => `
+              ${d.items.map((it, idx) => `
                 <tr>
-                  <td style="border:1px solid #000; padding:4px 6px;">${idx + 1}</td>
-                  <td style="border:1px solid #000; padding:4px 6px; font-weight:600;">${escapeHtml(it.name)}</td>
-                  <td style="border:1px solid #000; padding:4px 6px; text-align:right;">${it.qty}</td>
-                  ${includeAmount ? `<td style="border:1px solid #000; padding:4px 6px; text-align:right;">₹${it.rate}</td><td style="border:1px solid #000; padding:4px 6px; text-align:right; font-weight:700;">₹${it.total.toFixed(2)}</td>` : ''}
+                  <td style="border:1.5px solid #000; padding:5px 6px;">${idx + 1}</td>
+                  <td style="border:1.5px solid #000; padding:5px 6px; font-weight:600;">${escapeHtml(it.name)}</td>
+                  <td style="border:1.5px solid #000; padding:5px 6px; text-align:right;">${it.qty}</td>
+                  ${d.includeAmount ? `<td style="border:1.5px solid #000; padding:5px 6px; text-align:right;">₹${it.rate}</td><td style="border:1.5px solid #000; padding:5px 6px; text-align:right; font-weight:700;">₹${it.total.toFixed(2)}</td>` : ''}
                 </tr>
               `).join('')}
             </tbody>
@@ -790,15 +794,15 @@
       }
 
       let totalsBlockStandard = '';
-      if (includeAmount) {
+      if (d.includeAmount) {
         totalsBlockStandard = `
-          <div style="text-align:right; font-size:12px; margin-top:6px; line-height:1.45;">
-            ${includeItems ? `<div>Subtotal: ₹${pricing.subTotal.toFixed(2)}</div>` : ''}
-            ${pricing.discount > 0 ? `<div>Discount: -₹${pricing.discount.toFixed(2)}</div>` : ''}
-            ${pricing.addGst && pricing.gstPercent > 0 ? `<div>GST (${pricing.gstPercent}%): ₹${pricing.gstAmount.toFixed(2)}</div>` : ''}
-            ${pricing.extraCharge > 0 ? `<div>Shipping / Extra: ₹${pricing.extraCharge.toFixed(2)}</div>` : ''}
-            <div style="font-size:15px; font-weight:900; border-top:2px solid #000; border-bottom:2px solid #000; padding:4px 0; margin-top:4px;">
-              GRAND TOTAL: ₹${pricing.grandTotal.toFixed(2)}
+          <div style="text-align:right; font-size:12px; margin-top:8px; line-height:1.5;">
+            ${d.includeItems ? `<div>Subtotal: ₹${d.pricing.subTotal.toFixed(2)}</div>` : ''}
+            ${d.pricing.discount > 0 ? `<div>Discount: -₹${d.pricing.discount.toFixed(2)}</div>` : ''}
+            ${d.pricing.addGst && d.pricing.gstPercent > 0 ? `<div>GST (${d.pricing.gstPercent}%): ₹${d.pricing.gstAmount.toFixed(2)}</div>` : ''}
+            ${d.pricing.extraCharge > 0 ? `<div>Shipping / Extra: ₹${d.pricing.extraCharge.toFixed(2)}</div>` : ''}
+            <div style="font-size:15px; font-weight:900; border-top:2px solid #000; border-bottom:2px solid #000; padding:5px 0; margin-top:5px;">
+              GRAND TOTAL: ₹${d.pricing.grandTotal.toFixed(2)}
             </div>
           </div>
         `;
@@ -806,44 +810,41 @@
 
       slipContainer.innerHTML = `
         <div>
-          <!-- Clean Header -->
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:8px; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:10px; gap:10px;">
             <div>
-              <div style="font-weight:900; font-size:16px; line-height:1.15;">${escapeHtml(sender.name)}</div>
-              ${sender.tagline ? `<div style="font-size:11px; font-weight:600;">${escapeHtml(sender.tagline)}</div>` : ''}
-              <div style="font-size:11px; margin-top:2px; max-width:215px;">${escapeHtml(sender.address)}</div>
-              <div style="font-size:11px; font-weight:700; margin-top:1px;">Ph: ${escapeHtml(sender.phone)} ${sender.gstin ? `| GSTIN: ${escapeHtml(sender.gstin)}` : ''}</div>
+              <div style="font-weight:900; font-size:16px; line-height:1.2;">${escapeHtml(d.sender.name)}</div>
+              ${d.sender.tagline ? `<div style="font-size:11px; font-weight:600; margin-top:1px;">${escapeHtml(d.sender.tagline)}</div>` : ''}
+              <div style="font-size:11px; margin-top:3px; max-width:210px; line-height:1.35;">${escapeHtml(d.sender.address)}</div>
+              <div style="font-size:11px; font-weight:700; margin-top:3px;">Ph: ${escapeHtml(d.sender.phone)} ${d.sender.gstin ? `| GSTIN: ${escapeHtml(d.sender.gstin)}` : ''}</div>
             </div>
             <div style="text-align:right; flex-shrink:0;">
-              ${modeBadge ? `<span style="background:#000; color:#fff; padding:3px 8px; font-weight:800; font-size:11px; letter-spacing:0.5px; display:inline-block; margin-bottom:4px;">${modeBadge}</span>` : ''}
-              <div style="font-size:13px; font-weight:800;">#${escapeHtml(slipId)}</div>
-              <div style="font-size:11px; font-weight:600;">Date: ${escapeHtml(slipDate)}</div>
+              ${d.modeBadge ? `<div style="margin-bottom:6px;"><span style="display:inline-flex; align-items:center; justify-content:center; background:#000000; color:#ffffff; padding:5px 10px; font-weight:800; font-size:10.5px; line-height:1; letter-spacing:0.6px; border-radius:3px;">${d.modeBadge}</span></div>` : ''}
+              <div style="font-size:13px; font-weight:800;">#${escapeHtml(d.slipId)}</div>
+              <div style="font-size:11px; font-weight:600; margin-top:1px;">Date: ${escapeHtml(d.slipDate)}</div>
             </div>
           </div>
 
-          <!-- Customer / Receiver Box -->
-          <div style="border:1.5px solid #000; padding:8px; margin-bottom:8px;">
-            <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:2px;">
-              ${currentMode === 'COURIER' ? 'DELIVER TO (RECEIVER):' : 'CUSTOMER DETAILS:'}
+          <div style="border:1.5px solid #000; padding:10px; margin-bottom:10px;">
+            <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px;">
+              ${d.mode === 'COURIER' ? 'DELIVER TO (RECEIVER):' : 'CUSTOMER DETAILS:'}
             </div>
-            <div style="font-size:16px; font-weight:900; line-height:1.2;">${escapeHtml(custName)}</div>
-            ${custAddress ? `<div style="font-size:12.5px; white-space:pre-line; margin-top:3px;">${escapeHtml(custAddress)}</div>` : ''}
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; flex-wrap:wrap; gap:4px;">
-              <div style="font-weight:800; font-size:13px;">Mob: ${escapeHtml(custPhone)}</div>
-              ${custPincode ? `<div style="border:1.5px solid #000; padding:1px 7px; font-weight:900; font-size:13.5px;">PIN: ${escapeHtml(custPincode)}</div>` : ''}
+            <div style="font-size:16px; font-weight:900; line-height:1.25;">${escapeHtml(d.custName)}</div>
+            ${d.custAddress ? `<div style="font-size:12.5px; white-space:pre-line; margin-top:4px; line-height:1.35;">${escapeHtml(d.custAddress)}</div>` : ''}
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:6px;">
+              <div style="font-weight:800; font-size:13px;">Mob: ${escapeHtml(d.custPhone)}</div>
+              ${d.custPincode ? `<div style="border:1.5px solid #000; padding:2px 8px; font-weight:900; font-size:13px; line-height:1.2;">PIN: ${escapeHtml(d.custPincode)}</div>` : ''}
             </div>
           </div>
 
-          <!-- Payment & Dispatch Box -->
-          <div style="border:1.5px solid #000; padding:6px 8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:11.5px;">
+          <div style="border:1.5px solid #000; padding:8px 10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:11.5px;">
             <div>
-              <div style="font-weight:900; font-size:12px;">MODE: ${escapeHtml(paymentMode)}</div>
-              ${courierName ? `<div><strong>Courier:</strong> ${escapeHtml(courierName)}</div>` : ''}
+              <div style="font-weight:900; font-size:12px;">MODE: ${escapeHtml(d.paymentMode)}</div>
+              ${d.courierName ? `<div style="margin-top:2px;"><strong>Courier:</strong> ${escapeHtml(d.courierName)}</div>` : ''}
             </div>
             <div style="text-align:right;">
-              ${trackingId ? `<div style="font-weight:800;">Tracking ID: ${escapeHtml(trackingId)}</div>` : ''}
-              ${weightInfo ? `<div><strong>Weight/Box:</strong> ${escapeHtml(weightInfo)}</div>` : ''}
-              ${includeItems && items.length > 0 ? `<div><strong>Total Items:</strong> ${items.length}</div>` : ''}
+              ${d.trackingId ? `<div style="font-weight:800;">Tracking ID: ${escapeHtml(d.trackingId)}</div>` : ''}
+              ${d.weightInfo ? `<div style="margin-top:2px;"><strong>Weight/Box:</strong> ${escapeHtml(d.weightInfo)}</div>` : ''}
+              ${d.includeItems && d.items.length > 0 ? `<div style="margin-top:2px;"><strong>Total Items:</strong> ${d.items.length}</div>` : ''}
             </div>
           </div>
 
@@ -851,15 +852,685 @@
           ${totalsBlockStandard}
         </div>
 
-        <!-- Footer -->
-        <div style="margin-top:10px;">
-          ${notes ? `<div style="font-size:11px; border:1px solid #000; padding:4px 6px; margin-bottom:6px;"><strong>Note:</strong> ${escapeHtml(notes)}</div>` : ''}
-          <div style="border-top:1.5px dashed #000; padding-top:5px; text-align:center; font-size:11px;">
+        <div style="margin-top:12px;">
+          ${d.notes ? `<div style="font-size:11px; border:1.5px solid #000; padding:6px 8px; margin-bottom:8px;"><strong>Note:</strong> ${escapeHtml(d.notes)}</div>` : ''}
+          <hr class="dashed-hr">
+          <div style="text-align:center; font-size:11px;">
             <div style="font-weight:700;">Thank you for your business!</div>
-            <div style="font-size:10px;">${escapeHtml(sender.name)}</div>
+            <div style="font-size:10px; margin-top:2px;">${escapeHtml(d.sender.name)}</div>
           </div>
         </div>
       `;
+    }
+
+    // ==========================================
+    // ZERO-SHIFT PURE NATIVE HTML5 CANVAS PNG GENERATOR
+    // ==========================================
+    function wrapCanvasText(ctx, text, maxWidth) {
+      if (!text) return [];
+      const paragraphs = String(text).split(/\r?\n/);
+      const lines = [];
+      paragraphs.forEach(para => {
+        const words = para.split(/\s+/);
+        let current = '';
+        words.forEach(word => {
+          if (!word) return;
+          const test = current ? current + ' ' + word : word;
+          if (ctx.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            if (current) lines.push(current);
+            // Break long single word if wider than maxWidth
+            if (ctx.measureText(word).width > maxWidth) {
+              let chunk = '';
+              for (const ch of word) {
+                if (ctx.measureText(chunk + ch).width <= maxWidth) {
+                  chunk += ch;
+                } else {
+                  if (chunk) lines.push(chunk);
+                  chunk = ch;
+                }
+              }
+              current = chunk;
+            } else {
+              current = word;
+            }
+          }
+        });
+        if (current) lines.push(current);
+      });
+      return lines;
+    }
+
+    function drawDashedLine(ctx, x1, y, x2) {
+      ctx.save();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSolidLine(ctx, x1, y, x2, width = 2.5) {
+      ctx.save();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = width;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCenteredBadge(ctx, text, centerX, topY, fontSize = 18, padX = 22, padY = 10) {
+      ctx.save();
+      ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+      const textWidth = ctx.measureText(text).width;
+      const boxW = textWidth + padX * 2;
+      const boxH = fontSize + padY * 2;
+      const boxX = centerX - boxW / 2;
+
+      // Rounded black pill/badge
+      const r = 5;
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.moveTo(boxX + r, topY);
+      ctx.lineTo(boxX + boxW - r, topY);
+      ctx.quadraticCurveTo(boxX + boxW, topY, boxX + boxW, topY + r);
+      ctx.lineTo(boxX + boxW, topY + boxH - r);
+      ctx.quadraticCurveTo(boxX + boxW, topY + boxH, boxX + boxW - r, topY + boxH);
+      ctx.lineTo(boxX + r, topY + boxH);
+      ctx.quadraticCurveTo(boxX, topY + boxH, boxX, topY + boxH - r);
+      ctx.lineTo(boxX, topY + r);
+      ctx.quadraticCurveTo(boxX, topY, boxX + r, topY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Exact vertical + horizontal centered white text
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, centerX, topY + boxH / 2 + 1);
+      ctx.restore();
+      return boxH;
+    }
+
+    function exportSlipAsPng() {
+      const d = getSlipDataSnapshot();
+      saveSlipLocally();
+
+      const scale = 2; // 2x high-DPI on a 576px (3in @ 192dpi) or 768px (4in) base = razor sharp thermal image
+      const is3Inch = d.paperSize === '3inch';
+      const isA4 = d.paperSize === 'a4';
+      const W = is3Inch ? 576 : (isA4 ? 900 : 768);
+      const outerMargin = is3Inch ? 14 : 20;
+      const pad = is3Inch ? 22 : 28;
+      const contentW = W - (outerMargin + pad) * 2;
+      const leftX = outerMargin + pad;
+      const rightX = W - outerMargin - pad;
+      const centerX = W / 2;
+
+      // Measure pass + Draw pass using an offscreen canvas
+      const measureCanvas = document.createElement('canvas');
+      measureCanvas.width = W;
+      measureCanvas.height = 4000;
+      const mCtx = measureCanvas.getContext('2d');
+
+      function renderToCanvas(ctx, dryRun) {
+        let y = outerMargin + pad;
+
+        if (is3Inch) {
+          // --- 3-INCH THERMAL ROLL CANVAS RENDER ---
+          // 1. Business Name
+          ctx.fillStyle = '#000000';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.font = '900 28px Inter, Arial, sans-serif';
+          const nameLines = wrapCanvasText(ctx, d.sender.name.toUpperCase(), contentW);
+          nameLines.forEach(line => {
+            if (!dryRun) ctx.fillText(line, centerX, y);
+            y += 34;
+          });
+
+          if (d.sender.tagline) {
+            y += 2;
+            ctx.font = '600 18px Inter, Arial, sans-serif';
+            wrapCanvasText(ctx, d.sender.tagline, contentW).forEach(line => {
+              if (!dryRun) ctx.fillText(line, centerX, y);
+              y += 23;
+            });
+          }
+
+          y += 4;
+          ctx.font = '400 19px Inter, Arial, sans-serif';
+          wrapCanvasText(ctx, d.sender.address, contentW).forEach(line => {
+            if (!dryRun) ctx.fillText(line, centerX, y);
+            y += 25;
+          });
+
+          y += 4;
+          ctx.font = '700 20px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(`Ph: ${d.sender.phone}`, centerX, y);
+          y += 26;
+
+          if (d.sender.gstin) {
+            ctx.font = '700 18px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`GSTIN: ${d.sender.gstin}`, centerX, y);
+            y += 24;
+          }
+
+          // Mode Badge (SHIPPING LABEL / PACKING SLIP)
+          if (d.modeBadge) {
+            y += 8;
+            const badgeH = dryRun ? (19 + 20) : drawCenteredBadge(ctx, d.modeBadge, centerX, y, 19, 24, 10);
+            y += badgeH + 6;
+          }
+
+          y += 12;
+          if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+          y += 14;
+
+          // Slip No & Date Row
+          ctx.textBaseline = 'top';
+          ctx.font = '700 19px Inter, Arial, sans-serif';
+          ctx.textAlign = 'left';
+          if (!dryRun) ctx.fillText(`No: ${d.slipId}`, leftX, y);
+          ctx.textAlign = 'right';
+          if (!dryRun) ctx.fillText(`Date: ${d.slipDate}`, rightX, y);
+          y += 26;
+
+          y += 10;
+          if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+          y += 14;
+
+          // Customer Section
+          ctx.textAlign = 'left';
+          ctx.font = '800 17px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(d.mode === 'COURIER' ? 'DELIVER TO:' : 'CUSTOMER:', leftX, y);
+          y += 24;
+
+          ctx.font = '900 25px Inter, Arial, sans-serif';
+          wrapCanvasText(ctx, d.custName, contentW).forEach(line => {
+            if (!dryRun) ctx.fillText(line, leftX, y);
+            y += 31;
+          });
+
+          y += 2;
+          ctx.font = '700 21px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(`Mob: ${d.custPhone}`, leftX, y);
+          y += 28;
+
+          const fullAddr = d.custAddress
+            ? (d.custPincode ? `${d.custAddress} - ${d.custPincode}` : d.custAddress)
+            : (d.custPincode ? `PIN: ${d.custPincode}` : '');
+
+          if (fullAddr) {
+            y += 2;
+            ctx.font = '400 20px Inter, Arial, sans-serif';
+            wrapCanvasText(ctx, fullAddr, contentW).forEach(line => {
+              if (!dryRun) ctx.fillText(line, leftX, y);
+              y += 26;
+            });
+          }
+
+          y += 12;
+          if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+          y += 14;
+
+          // Payment & Dispatch Info
+          ctx.font = '700 20px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(`Payment Mode: ${d.paymentMode}`, leftX, y);
+          y += 27;
+
+          if (d.courierName) {
+            ctx.font = '600 19px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`Courier: ${d.courierName}`, leftX, y);
+            y += 25;
+          }
+          if (d.trackingId) {
+            ctx.font = '700 19px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`Tracking ID: ${d.trackingId}`, leftX, y);
+            y += 25;
+          }
+          if (d.weightInfo) {
+            ctx.font = '600 19px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`Weight / Box: ${d.weightInfo}`, leftX, y);
+            y += 25;
+          }
+
+          // Items Table
+          if (d.includeItems && d.items.length > 0) {
+            y += 10;
+            if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+            y += 12;
+
+            ctx.font = '800 18px Inter, Arial, sans-serif';
+            ctx.textAlign = 'left';
+            if (!dryRun) ctx.fillText('Item', leftX, y);
+
+            if (d.includeAmount) {
+              ctx.textAlign = 'right';
+              if (!dryRun) {
+                ctx.fillText('Qty', rightX - 165, y);
+                ctx.fillText('Rate', rightX - 85, y);
+                ctx.fillText('Amt', rightX, y);
+              }
+            } else {
+              ctx.textAlign = 'right';
+              if (!dryRun) ctx.fillText('Qty', rightX, y);
+            }
+            y += 24;
+            if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+            y += 12;
+
+            const itemMaxW = d.includeAmount ? contentW - 230 : contentW - 70;
+            d.items.forEach((it, idx) => {
+              ctx.font = '600 18px Inter, Arial, sans-serif';
+              const itemLines = wrapCanvasText(ctx, `${idx + 1}. ${it.name}`, itemMaxW);
+
+              ctx.textAlign = 'left';
+              itemLines.forEach((line, lIdx) => {
+                if (!dryRun) ctx.fillText(line, leftX, y + lIdx * 23);
+              });
+
+              ctx.textAlign = 'right';
+              if (d.includeAmount) {
+                if (!dryRun) {
+                  ctx.fillText(String(it.qty), rightX - 165, y);
+                  ctx.fillText(String(it.rate), rightX - 85, y);
+                  ctx.font = '800 18px Inter, Arial, sans-serif';
+                  ctx.fillText(it.total.toFixed(2), rightX, y);
+                }
+              } else {
+                if (!dryRun) ctx.fillText(String(it.qty), rightX, y);
+              }
+
+              y += Math.max(1, itemLines.length) * 23 + 8;
+            });
+          }
+
+          // Pricing / Totals
+          if (d.includeAmount) {
+            y += 8;
+            if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+            y += 14;
+
+            ctx.textAlign = 'right';
+            ctx.font = '600 19px Inter, Arial, sans-serif';
+            if (d.includeItems) {
+              if (!dryRun) ctx.fillText(`Subtotal: ₹${d.pricing.subTotal.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+            if (d.pricing.discount > 0) {
+              if (!dryRun) ctx.fillText(`Discount: -₹${d.pricing.discount.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+            if (d.pricing.addGst && d.pricing.gstPercent > 0) {
+              if (!dryRun) ctx.fillText(`GST (${d.pricing.gstPercent}%): ₹${d.pricing.gstAmount.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+            if (d.pricing.extraCharge > 0) {
+              if (!dryRun) ctx.fillText(`Extra/Shipping: ₹${d.pricing.extraCharge.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+
+            y += 6;
+            if (!dryRun) drawSolidLine(ctx, leftX, y, rightX, 2.5);
+            y += 12;
+
+            ctx.font = '900 24px Inter, Arial, sans-serif';
+            ctx.textAlign = 'left';
+            if (!dryRun) ctx.fillText('TOTAL:', leftX, y);
+            ctx.textAlign = 'right';
+            if (!dryRun) ctx.fillText(`₹${d.pricing.grandTotal.toFixed(2)}`, rightX, y);
+            y += 30;
+
+            if (!dryRun) drawSolidLine(ctx, leftX, y, rightX, 2.5);
+            y += 14;
+          }
+
+          // Notes
+          if (d.notes) {
+            y += 8;
+            if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+            y += 12;
+            ctx.textAlign = 'left';
+            ctx.font = '600 18px Inter, Arial, sans-serif';
+            wrapCanvasText(ctx, `Note: ${d.notes}`, contentW).forEach(line => {
+              if (!dryRun) ctx.fillText(line, leftX, y);
+              y += 23;
+            });
+          }
+
+          // Footer
+          y += 12;
+          if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+          y += 16;
+
+          ctx.textAlign = 'center';
+          ctx.font = '800 20px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText('*** THANK YOU! ***', centerX, y);
+          y += 26;
+
+          ctx.font = '500 18px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(d.sender.name, centerX, y);
+          y += 26;
+
+        } else {
+          // --- 4x6 & A4 LABEL / INVOICE CANVAS RENDER ---
+          ctx.fillStyle = '#000000';
+          ctx.textBaseline = 'top';
+
+          // Header Left (Sender)
+          let headerLeftY = y;
+          ctx.textAlign = 'left';
+          ctx.font = '900 26px Inter, Arial, sans-serif';
+          wrapCanvasText(ctx, d.sender.name, contentW * 0.58).forEach(line => {
+            if (!dryRun) ctx.fillText(line, leftX, headerLeftY);
+            headerLeftY += 32;
+          });
+
+          if (d.sender.tagline) {
+            ctx.font = '600 17px Inter, Arial, sans-serif';
+            wrapCanvasText(ctx, d.sender.tagline, contentW * 0.58).forEach(line => {
+              if (!dryRun) ctx.fillText(line, leftX, headerLeftY);
+              headerLeftY += 22;
+            });
+          }
+
+          headerLeftY += 3;
+          ctx.font = '400 17px Inter, Arial, sans-serif';
+          wrapCanvasText(ctx, d.sender.address, contentW * 0.58).forEach(line => {
+            if (!dryRun) ctx.fillText(line, leftX, headerLeftY);
+            headerLeftY += 22;
+          });
+
+          headerLeftY += 3;
+          ctx.font = '700 17px Inter, Arial, sans-serif';
+          const senderContact = `Ph: ${d.sender.phone}${d.sender.gstin ? ` | GSTIN: ${d.sender.gstin}` : ''}`;
+          wrapCanvasText(ctx, senderContact, contentW * 0.6).forEach(line => {
+            if (!dryRun) ctx.fillText(line, leftX, headerLeftY);
+            headerLeftY += 22;
+          });
+
+          // Header Right (Badge, Slip ID, Date)
+          let headerRightY = y;
+          if (d.modeBadge) {
+            ctx.font = '800 17px Inter, Arial, sans-serif';
+            const bw = ctx.measureText(d.modeBadge).width + 32;
+            const bh = 34;
+            if (!dryRun) {
+              ctx.fillStyle = '#000000';
+              ctx.fillRect(rightX - bw, headerRightY, bw, bh);
+              ctx.fillStyle = '#ffffff';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(d.modeBadge, rightX - bw / 2, headerRightY + bh / 2 + 1);
+              ctx.fillStyle = '#000000';
+              ctx.textBaseline = 'top';
+            }
+            headerRightY += bh + 10;
+          }
+
+          ctx.textAlign = 'right';
+          ctx.font = '800 21px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(`#${d.slipId}`, rightX, headerRightY);
+          headerRightY += 26;
+
+          ctx.font = '600 17px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(`Date: ${d.slipDate}`, rightX, headerRightY);
+          headerRightY += 24;
+
+          y = Math.max(headerLeftY, headerRightY) + 12;
+          if (!dryRun) drawSolidLine(ctx, leftX, y, rightX, 2.5);
+          y += 16;
+
+          // Customer Box
+          const boxTopY = y;
+          let innerY = boxTopY + 14;
+          ctx.textAlign = 'left';
+          ctx.font = '800 16px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(d.mode === 'COURIER' ? 'DELIVER TO (RECEIVER):' : 'CUSTOMER DETAILS:', leftX + 14, innerY);
+          innerY += 24;
+
+          ctx.font = '900 25px Inter, Arial, sans-serif';
+          wrapCanvasText(ctx, d.custName, contentW - 28).forEach(line => {
+            if (!dryRun) ctx.fillText(line, leftX + 14, innerY);
+            innerY += 30;
+          });
+
+          if (d.custAddress) {
+            innerY += 4;
+            ctx.font = '400 19px Inter, Arial, sans-serif';
+            wrapCanvasText(ctx, d.custAddress, contentW - 28).forEach(line => {
+              if (!dryRun) ctx.fillText(line, leftX + 14, innerY);
+              innerY += 25;
+            });
+          }
+
+          innerY += 10;
+          ctx.font = '800 20px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(`Mob: ${d.custPhone}`, leftX + 14, innerY);
+
+          if (d.custPincode) {
+            const pinTxt = `PIN: ${d.custPincode}`;
+            const pinW = ctx.measureText(pinTxt).width + 20;
+            const pinH = 30;
+            if (!dryRun) {
+              ctx.strokeStyle = '#000000';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(rightX - 14 - pinW, innerY - 4, pinW, pinH);
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(pinTxt, rightX - 14 - pinW / 2, innerY - 4 + pinH / 2 + 1);
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'top';
+            }
+          }
+          innerY += 34;
+
+          if (!dryRun) {
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(leftX, boxTopY, contentW, innerY - boxTopY);
+          }
+          y = innerY + 14;
+
+          // Dispatch & Payment Box
+          const dispTopY = y;
+          let dispLeftY = dispTopY + 12;
+          let dispRightY = dispTopY + 12;
+
+          ctx.textAlign = 'left';
+          ctx.font = '900 18px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(`MODE: ${d.paymentMode}`, leftX + 14, dispLeftY);
+          dispLeftY += 24;
+          if (d.courierName) {
+            ctx.font = '600 17px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`Courier: ${d.courierName}`, leftX + 14, dispLeftY);
+            dispLeftY += 22;
+          }
+
+          ctx.textAlign = 'right';
+          if (d.trackingId) {
+            ctx.font = '800 17px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`Tracking ID: ${d.trackingId}`, rightX - 14, dispRightY);
+            dispRightY += 22;
+          }
+          if (d.weightInfo) {
+            ctx.font = '600 17px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`Weight/Box: ${d.weightInfo}`, rightX - 14, dispRightY);
+            dispRightY += 22;
+          }
+          if (d.includeItems && d.items.length > 0) {
+            ctx.font = '600 17px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`Total Items: ${d.items.length}`, rightX - 14, dispRightY);
+            dispRightY += 22;
+          }
+
+          const dispBottomY = Math.max(dispLeftY, dispRightY) + 8;
+          if (!dryRun) {
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(leftX, dispTopY, contentW, dispBottomY - dispTopY);
+          }
+          y = dispBottomY + 16;
+
+          // Items Table
+          if (d.includeItems && d.items.length > 0) {
+            const rowH = 34;
+            if (!dryRun) {
+              ctx.fillStyle = '#f1f5f9';
+              ctx.fillRect(leftX, y, contentW, rowH);
+              ctx.strokeStyle = '#000000';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(leftX, y, contentW, rowH);
+              ctx.fillStyle = '#000000';
+              ctx.font = '800 17px Inter, Arial, sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText('#', leftX + 10, y + 8);
+              ctx.fillText('Item Description', leftX + 46, y + 8);
+              ctx.textAlign = 'right';
+              if (d.includeAmount) {
+                ctx.fillText('Qty', rightX - 210, y + 8);
+                ctx.fillText('Rate', rightX - 110, y + 8);
+                ctx.fillText('Amount', rightX - 10, y + 8);
+              } else {
+                ctx.fillText('Qty', rightX - 14, y + 8);
+              }
+            }
+            y += rowH;
+
+            const descMaxW = d.includeAmount ? contentW - 290 : contentW - 110;
+            d.items.forEach((it, idx) => {
+              ctx.font = '600 17px Inter, Arial, sans-serif';
+              const lines = wrapCanvasText(ctx, it.name, descMaxW);
+              const cellH = Math.max(1, lines.length) * 24 + 12;
+
+              if (!dryRun) {
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(leftX, y, contentW, cellH);
+                ctx.textAlign = 'left';
+                ctx.fillText(String(idx + 1), leftX + 10, y + 8);
+                lines.forEach((ln, li) => ctx.fillText(ln, leftX + 46, y + 8 + li * 24));
+
+                ctx.textAlign = 'right';
+                if (d.includeAmount) {
+                  ctx.fillText(String(it.qty), rightX - 210, y + 8);
+                  ctx.fillText(`₹${it.rate}`, rightX - 110, y + 8);
+                  ctx.font = '800 17px Inter, Arial, sans-serif';
+                  ctx.fillText(`₹${it.total.toFixed(2)}`, rightX - 10, y + 8);
+                } else {
+                  ctx.fillText(String(it.qty), rightX - 14, y + 8);
+                }
+              }
+              y += cellH;
+            });
+            y += 14;
+          }
+
+          // Pricing Totals
+          if (d.includeAmount) {
+            ctx.textAlign = 'right';
+            ctx.font = '600 18px Inter, Arial, sans-serif';
+            if (d.includeItems) {
+              if (!dryRun) ctx.fillText(`Subtotal: ₹${d.pricing.subTotal.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+            if (d.pricing.discount > 0) {
+              if (!dryRun) ctx.fillText(`Discount: -₹${d.pricing.discount.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+            if (d.pricing.addGst && d.pricing.gstPercent > 0) {
+              if (!dryRun) ctx.fillText(`GST (${d.pricing.gstPercent}%): ₹${d.pricing.gstAmount.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+            if (d.pricing.extraCharge > 0) {
+              if (!dryRun) ctx.fillText(`Shipping / Extra: ₹${d.pricing.extraCharge.toFixed(2)}`, rightX, y);
+              y += 26;
+            }
+
+            y += 6;
+            if (!dryRun) drawSolidLine(ctx, leftX, y, rightX, 2.5);
+            y += 10;
+
+            ctx.font = '900 22px Inter, Arial, sans-serif';
+            if (!dryRun) ctx.fillText(`GRAND TOTAL: ₹${d.pricing.grandTotal.toFixed(2)}`, rightX, y);
+            y += 30;
+
+            if (!dryRun) drawSolidLine(ctx, leftX, y, rightX, 2.5);
+            y += 16;
+          }
+
+          // Notes
+          if (d.notes) {
+            ctx.font = '600 17px Inter, Arial, sans-serif';
+            const noteLines = wrapCanvasText(ctx, `Note: ${d.notes}`, contentW - 20);
+            const noteH = noteLines.length * 23 + 14;
+            if (!dryRun) {
+              ctx.strokeStyle = '#000000';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(leftX, y, contentW, noteH);
+              ctx.textAlign = 'left';
+              noteLines.forEach((ln, li) => ctx.fillText(ln, leftX + 10, y + 7 + li * 23));
+            }
+            y += noteH + 14;
+          }
+
+          // Footer
+          y += 8;
+          if (!dryRun) drawDashedLine(ctx, leftX, y, rightX);
+          y += 14;
+          ctx.textAlign = 'center';
+          ctx.font = '700 18px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText('Thank you for your business!', centerX, y);
+          y += 24;
+          ctx.font = '500 16px Inter, Arial, sans-serif';
+          if (!dryRun) ctx.fillText(d.sender.name, centerX, y);
+          y += 24;
+        }
+
+        return y + pad + outerMargin;
+      }
+
+      // 1. Measure exact required height
+      const measuredH = renderToCanvas(mCtx, true);
+      const minH = d.paperSize === '4x6' ? Math.max(measuredH, 1152) : measuredH;
+
+      // 2. Create final high-DPI canvas
+      const finalCanvas = document.createElement('canvas');
+      finalCanvas.width = W * scale;
+      finalCanvas.height = minH * scale;
+      const ctx = finalCanvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      // White background & crisp outer border
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, minH);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(outerMargin, outerMargin, W - outerMargin * 2, minH - outerMargin * 2);
+
+      // 3. Draw slip onto final canvas
+      renderToCanvas(ctx, false);
+
+      // 4. Trigger PNG download
+      const slipIdClean = d.slipId || 'SLIP';
+      const custClean = (d.custName || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const dataUrl = finalCanvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `${slipIdClean}_${custClean}.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('Zero-Shift Crisp PNG downloaded!', 'success');
     }
 
     // ==========================================
@@ -895,7 +1566,7 @@
     }
 
     // ==========================================
-    // SAVE RECORD LOCALLY (CALLED AUTOMATICALLY ON PRINT/DOWNLOAD)
+    // SAVE RECORD LOCALLY
     // ==========================================
     function saveSlipLocally() {
       const custName = document.getElementById('custName').value.trim();
@@ -962,49 +1633,9 @@
       return true;
     }
 
-    // ==========================================
-    // 1-CLICK DIRECT THERMAL PRINT & PNG IMAGE DOWNLOAD
-    // ==========================================
     function handleDirectPrint() {
       saveSlipLocally();
       window.print();
-    }
-
-    async function downloadSlipImage() {
-      const slipEl = document.getElementById('printableSlip');
-      const slipId = document.getElementById('slipId').value.trim() || 'SLIP';
-      const custName = (document.getElementById('custName').value.trim() || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
-
-      saveSlipLocally();
-      showToast('Generating high-resolution PNG image...', 'info');
-
-      try {
-        // Temporarily remove shadow & outer border artifacts for clean thermal print capture
-        const prevShadow = slipEl.style.boxShadow;
-        slipEl.style.boxShadow = 'none';
-
-        const canvas = await html2canvas(slipEl, {
-          scale: 3, // 3x scale (~288 DPI) for razor-sharp thermal printer text
-          backgroundColor: '#ffffff',
-          useCORS: true,
-          logging: false
-        });
-
-        slipEl.style.boxShadow = prevShadow;
-
-        const dataUrl = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.download = `${slipId}_${custName}.png`;
-        link.href = dataUrl;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        showToast('PNG Image downloaded! Ready to print or share.', 'success');
-      } catch (err) {
-        console.error('Image generation error:', err);
-        showToast('Could not generate PNG image. Try Direct Print instead.', 'error');
-      }
     }
 
     function clearFormForNext() {
@@ -1027,39 +1658,31 @@
 
     function shareWhatsApp() {
       saveSlipLocally();
-      const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
-      const slipId = document.getElementById('slipId').value.trim();
-      const custName = document.getElementById('custName').value.trim() || 'Customer';
+      const d = getSlipDataSnapshot();
       const rawPhone = document.getElementById('custPhone').value.replace(/\D/g, '');
-      const includeItems = document.getElementById('chkIncludeItems').checked;
-      const includeAmount = document.getElementById('chkIncludeAmount').checked;
-      const items = getFormItems();
-      const pricing = calculatePricing(items);
-      const courierName = document.getElementById('courierName').value.trim();
-      const trackingId = document.getElementById('trackingId').value.trim();
 
-      let msg = `*${sender.name}*\n`;
-      msg += `Slip No: *#${slipId}*\n`;
-      msg += `Customer: *${custName}*\n`;
+      let msg = `*${d.sender.name}*\n`;
+      msg += `Slip No: *#${d.slipId}*\n`;
+      msg += `Customer: *${d.custName}*\n`;
 
-      if (includeItems && items.length > 0) {
+      if (d.includeItems && d.items.length > 0) {
         msg += `\n*Items:*\n`;
-        items.forEach((it, idx) => {
-          msg += includeAmount
+        d.items.forEach((it, idx) => {
+          msg += d.includeAmount
             ? `${idx + 1}. ${it.name} (${it.qty}) - ₹${it.total.toFixed(2)}\n`
             : `${idx + 1}. ${it.name} (Qty: ${it.qty})\n`;
         });
       }
 
-      if (includeAmount) {
-        msg += `\n*Grand Total: ₹${pricing.grandTotal.toFixed(2)}*\n`;
-        msg += `Payment: ${document.getElementById('paymentMode').value}\n`;
+      if (d.includeAmount) {
+        msg += `\n*Grand Total: ₹${d.pricing.grandTotal.toFixed(2)}*\n`;
+        msg += `Payment: ${d.paymentMode}\n`;
       }
 
-      if (courierName || trackingId) {
+      if (d.courierName || d.trackingId) {
         msg += `\n*Dispatch Info:*\n`;
-        if (courierName) msg += `Courier: ${courierName}\n`;
-        if (trackingId) msg += `Tracking ID: ${trackingId}\n`;
+        if (d.courierName) msg += `Courier: ${d.courierName}\n`;
+        if (d.trackingId) msg += `Tracking ID: ${d.trackingId}\n`;
       }
 
       msg += `\nThank you for your business!`;
@@ -1265,11 +1888,35 @@
               ${s.grandTotal > 0 ? `Total: <strong>₹${Number(s.grandTotal).toFixed(2)}</strong>` : 'No Pricing'}
             </div>
           </div>
-          <button type="button" onclick="loadHistorySlip(${idx}, '${escapeHtml(query)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow-sm">
-            Load / Reprint
-          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="loadHistorySlip(${idx}, '${escapeHtml(query)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow-sm">
+              Load / Reprint
+            </button>
+            <button type="button" onclick="deleteHistorySlip(${idx}, '${escapeHtml(query)}')" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold px-2.5 py-2 rounded-lg transition">
+              Del
+            </button>
+          </div>
         </div>
       `).join('');
+    }
+
+    function deleteHistorySlip(filteredIdx, query) {
+      const filtered = slipsHistory.filter(s => {
+        if (!query) return true;
+        return (
+          String(s.slipId || '').toLowerCase().includes(query) ||
+          String(s.customerName || '').toLowerCase().includes(query) ||
+          String(s.phone || '').toLowerCase().includes(query) ||
+          String(s.trackingId || '').toLowerCase().includes(query)
+        );
+      });
+      const target = filtered[filteredIdx];
+      if (!target) return;
+      slipsHistory = slipsHistory.filter(s => s.slipId !== target.slipId || s.timestamp !== target.timestamp);
+      localStorage.setItem('slip_history', JSON.stringify(slipsHistory));
+      updateHistoryBadge();
+      renderHistoryList();
+      showToast('Slip deleted from history.', 'info');
     }
 
     function loadHistorySlip(filteredIdx, query) {
