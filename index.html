@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All-in-One Slip & Billing System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Base Slip Paper Styles */
+    .slip-sheet {
+      background: #ffffff;
+      color: #000000;
+      width: 4in;
+      min-height: 6in;
+      padding: 14px;
+      border: 2px solid #000000;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      margin: 0 auto;
+    }
+
+    .slip-sheet.size-3inch {
+      width: 3in;
+      min-height: auto;
+      padding: 10px 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .slip-sheet.size-a4 {
+      width: 100%;
+      max-width: 720px;
+      min-height: auto;
+      padding: 24px;
+    }
+
+    /* Print Isolation & Clean Formatting */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printableSlip, #printableSlip * {
+        visibility: visible !important;
+      }
+      #printableSlip {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      #printableSlip.size-4x6 {
+        border: 2px solid #000000 !important;
+      }
+    }
+  </style>
+  <style id="dynamicPageStyle">
+    @page {
+      size: 4in 6in;
+      margin: 0.1in;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-slate-900 text-white px-4 py-3 shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span class="bg-blue-600 text-white p-1.5 rounded-lg font-black text-sm">SLIP</span>
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight">All-in-One Slip System</h1>
+        </div>
+        <!-- Business Profile Switcher -->
+        <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+          <span class="text-[11px] uppercase font-bold text-slate-400">Business:</span>
+          <select id="profileSwitcher" onchange="switchProfile(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer">
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" onclick="openHistoryModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <span>📜</span> <span>History</span>
+        </button>
+        <button type="button" onclick="syncFromCloud()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <span>🔄</span> <span>Sync</span>
+        </button>
+        <button type="button" onclick="openSetupModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+          <span>⚙️</span> <span>Setup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NOTIFICATION BANNER -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl text-sm font-bold text-white transition-all duration-300"></div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+
+    <!-- LEFT COLUMN: FORM CONTROLS (7 Cols) -->
+    <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+
+      <!-- SLIP MODE TABS -->
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-xl mb-5">
+        <button type="button" id="tab-BILLING" onclick="setMode('BILLING')" class="mode-tab py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-sm transition">
+          🧾 Billing Slip
+        </button>
+        <button type="button" id="tab-COURIER" onclick="setMode('COURIER')" class="mode-tab py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+          🚚 Courier Label
+        </button>
+        <button type="button" id="tab-PACKING" onclick="setMode('PACKING')" class="mode-tab py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+          📦 Packing Slip
+        </button>
+      </div>
+
+      <!-- SLIP META FIELDS -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Slip / Bill No.</label>
+          <div class="flex gap-1">
+            <input type="text" id="slipId" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:border-blue-500">
+            <button type="button" onclick="generateSlipId(); renderSlip();" title="Generate New ID" class="bg-slate-100 hover:bg-slate-200 px-2.5 rounded-lg text-xs font-bold text-slate-600">↻</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Date</label>
+          <input type="date" id="slipDate" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Payment Mode</label>
+          <select id="paymentMode" onchange="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:border-blue-500">
+            <option value="PREPAID / PAID">PREPAID / PAID</option>
+            <option value="COD">COD (Cash on Delivery)</option>
+            <option value="UPI / ONLINE">UPI / ONLINE</option>
+            <option value="CREDIT / PENDING">CREDIT / PENDING</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CUSTOMER DETAILS -->
+      <div class="border-t border-slate-200 pt-4 mb-5">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Customer / Receiver Details</h2>
+          <span class="text-[11px] text-blue-600 font-semibold">Auto-fills on 10-digit mobile</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
+            <input type="tel" id="custPhone" placeholder="10-digit mobile number" oninput="onPhoneInput()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Customer / Party Name *</label>
+            <input type="text" id="custName" placeholder="Full Name or Shop Name" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Address</label>
+            <textarea id="custAddress" rows="2" placeholder="House/Shop No, Street, Landmark, City, State" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pincode</label>
+            <input type="text" id="custPincode" placeholder="e.g. 305001" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+      </div>
+
+      <!-- COURIER & DISPATCH DETAILS -->
+      <div class="border-t border-slate-200 pt-4 mb-5">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">Courier & Dispatch Details (Optional)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Courier Partner</label>
+            <input type="text" id="courierName" placeholder="Delhivery / DTDC / Post" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">AWB / Tracking ID</label>
+            <input type="text" id="trackingId" placeholder="Tracking Number" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Weight / Box Info</label>
+            <input type="text" id="weightInfo" placeholder="e.g. 1.2 Kg / 1 Box" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+      </div>
+
+      <!-- OPTIONAL SECTION TOGGLES -->
+      <div class="border-t border-slate-200 pt-4 mb-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="chkIncludeItems" checked onchange="handleOptionToggle()" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500">
+              <span class="text-xs font-extrabold text-slate-800">Include Items / Product Details</span>
+            </label>
+
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="chkIncludeAmount" checked onchange="handleOptionToggle()" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500">
+              <span class="text-xs font-extrabold text-slate-800">Include Amount / Pricing</span>
+            </label>
+          </div>
+
+          <button type="button" id="btnAddItem" onclick="addItemRow()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-sm">
+            + Add Item
+          </button>
+        </div>
+      </div>
+
+      <!-- ITEMS TABLE SECTION -->
+      <div id="itemsSectionWrapper" class="mb-5">
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-600 uppercase">
+              <tr>
+                <th class="py-2.5 px-3 w-1/2">Item / Product Description</th>
+                <th class="py-2.5 px-2 w-1/6">Qty / Wt</th>
+                <th class="py-2.5 px-2 w-1/4 rate-column">Rate (₹)</th>
+                <th class="py-2.5 px-2 w-10 text-center">Del</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PRICING, CHARGES & GST SECTION -->
+      <div id="pricingSectionWrapper" class="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Shipping / Extra Charge (₹)</label>
+            <input type="number" id="extraCharge" value="0" min="0" step="any" oninput="renderSlip()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Discount (₹)</label>
+            <input type="number" id="discount" value="0" min="0" step="any" oninput="renderSlip()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          </div>
+          <div class="flex flex-col justify-end">
+            <div class="flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 py-1.5 h-[38px]">
+              <input type="checkbox" id="chkAddGst" onchange="toggleGstInput()" class="w-4 h-4 rounded text-blue-600 border-slate-300">
+              <label for="chkAddGst" class="text-xs font-bold text-slate-700 cursor-pointer select-none whitespace-nowrap">Add GST</label>
+              <input type="number" id="gstPercent" value="18" min="0" max="100" step="any" disabled oninput="renderSlip()" class="w-full text-right text-sm font-bold text-slate-800 bg-transparent focus:outline-none disabled:opacity-40">
+              <span class="text-xs font-bold text-slate-500">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOTES / REMARKS -->
+      <div class="mb-6">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Notes / Handling Instructions (Optional)</label>
+        <input type="text" id="notes" placeholder="e.g. Fragile, Handle with care, Thank you for your order!" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+      </div>
+
+      <!-- PRIMARY ACTION BUTTONS -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button type="button" onclick="saveSlip(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+          <span>💾</span> <span>Save Slip</span>
+        </button>
+        <button type="button" onclick="saveSlip(true)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+          <span>🖨️</span> <span>Save & Print</span>
+        </button>
+        <button type="button" onclick="shareWhatsApp()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+          <span>📲</span> <span>WhatsApp Share</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: LIVE SLIP PREVIEW (5 Cols) -->
+    <section class="lg:col-span-5 flex flex-col">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex-1 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h2 class="text-sm font-extrabold text-slate-800">Live Print Preview</h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="paperSize" class="text-xs font-bold text-slate-600">Paper:</label>
+            <select id="paperSize" onchange="changePaperSize()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-blue-500">
+              <option value="4x6">4x6 Thermal Label</option>
+              <option value="3inch">3-Inch Receipt Roll</option>
+              <option value="a4">A4 / Half-Page Invoice</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-slate-200/80 rounded-xl p-4 flex-1 flex items-start justify-center overflow-x-auto">
+          <div id="printableSlip" class="slip-sheet size-4x6">
+            <!-- Rendered dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETUP MODAL (BUSINESS PROFILES & GOOGLE SHEETS) -->
+  <div id="setupModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">⚙️ Business Profiles & Cloud Setup</h3>
+        <button type="button" onclick="closeSetupModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+
+      <!-- Google Apps Script URL -->
+      <div class="mb-5 bg-blue-50/70 border border-blue-200 rounded-xl p-3.5">
+        <label class="block text-xs font-extrabold text-blue-900 uppercase mb-1">Google Apps Script Web App URL</label>
+        <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-white border border-blue-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
+        <p class="text-[11px] text-blue-700 mt-1">Paste your deployed Web App URL to sync customers and slips automatically.</p>
+      </div>
+
+      <!-- Saved Profiles List -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-xs font-extrabold uppercase text-slate-500">Saved Business Profiles</h4>
+          <button type="button" onclick="prepareNewProfileForm()" class="text-xs font-bold text-blue-600 hover:underline">+ Add New Business</button>
+        </div>
+        <div id="profilesListContainer" class="space-y-2 mb-4"></div>
+      </div>
+
+      <!-- Add / Edit Profile Form -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
+        <h4 id="profileFormHeading" class="text-xs font-extrabold uppercase text-slate-700 mb-3">Edit Selected Business Profile</h4>
+        <input type="hidden" id="editProfileIndex" value="0">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Business / Shop Name *</label>
+            <input type="text" id="profName" placeholder="e.g. Sharma Enterprises" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number *</label>
+            <input type="text" id="profPhone" placeholder="e.g. +91-9876543210" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tagline / Category (Optional)</label>
+            <input type="text" id="profTagline" placeholder="e.g. Wholesale & Retail" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">GSTIN (Optional)</label>
+            <input type="text" id="profGstin" placeholder="e.g. 08AAAAA0000A1Z5" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Business Address *</label>
+          <textarea id="profAddress" rows="2" placeholder="Shop No, Market, City, State, Pincode" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="mt-3 flex justify-end">
+          <button type="button" onclick="saveBusinessProfile()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg">Save Business Profile</button>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-slate-200 pt-3">
+        <button type="button" onclick="closeSetupModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Close</button>
+        <button type="button" onclick="saveGlobalSettings()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-xs font-bold">Save & Apply All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIP HISTORY MODAL -->
+  <div id="historyModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-200 p-4 sm:p-5">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">📜 Saved Slips History</h3>
+          <p class="text-xs text-slate-500">Search by Slip ID, Customer Name, Phone, or Tracking ID</p>
+        </div>
+        <button type="button" onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+
+      <div class="p-4 border-b border-slate-100 bg-slate-50">
+        <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="🔍 Type to search slips..." class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+      </div>
+
+      <div id="historyListContainer" class="p-4 overflow-y-auto space-y-2.5 flex-1">
+        <!-- History cards rendered here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // STATE & INITIALIZATION
+    // ==========================================
+    let currentMode = 'BILLING';
+    let profiles = [];
+    let activeProfileIndex = 0;
+    let customersDB = [];
+    let slipsHistory = [];
+
+    const DEFAULT_PROFILE = {
+      name: 'YOUR BUSINESS NAME',
+      tagline: '',
+      address: 'Shop Address, City, State - Pincode',
+      phone: '+91-0000000000',
+      gstin: ''
+    };
+
+    window.onload = function () {
+      try {
+        loadFromStorage();
+        document.getElementById('slipDate').valueAsDate = new Date();
+        generateSlipId();
+        if (document.getElementById('itemsTableBody').children.length === 0) {
+          addItemRow('Sample Product', 1, 250);
+        }
+        changePaperSize();
+        renderSlip();
+
+        if (localStorage.getItem('slip_script_url')) {
+          syncFromCloud(true);
+        }
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    };
+
+    function loadFromStorage() {
+      try {
+        const storedProfiles = JSON.parse(localStorage.getItem('slip_profiles'));
+        profiles = (Array.isArray(storedProfiles) && storedProfiles.length > 0) ? storedProfiles : [DEFAULT_PROFILE];
+      } catch (e) {
+        profiles = [DEFAULT_PROFILE];
+      }
+
+      activeProfileIndex = parseInt(localStorage.getItem('slip_active_profile') || '0', 10);
+      if (activeProfileIndex >= profiles.length || activeProfileIndex < 0) activeProfileIndex = 0;
+
+      try {
+        customersDB = JSON.parse(localStorage.getItem('slip_customers')) || [];
+      } catch (e) {
+        customersDB = [];
+      }
+
+      try {
+        slipsHistory = JSON.parse(localStorage.getItem('slip_history')) || [];
+      } catch (e) {
+        slipsHistory = [];
+      }
+
+      populateProfileDropdown();
+    }
+
+    function populateProfileDropdown() {
+      const select = document.getElementById('profileSwitcher');
+      select.innerHTML = profiles.map((p, idx) =>
+        `<option value="${idx}" ${idx === activeProfileIndex ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+      ).join('');
+    }
+
+    function switchProfile(index) {
+      activeProfileIndex = parseInt(index, 10) || 0;
+      localStorage.setItem('slip_active_profile', String(activeProfileIndex));
+      renderSlip();
+    }
+
+    // ==========================================
+    // MODES, PAPER SIZES & OPTIONAL TOGGLES
+    // ==========================================
+    function setMode(mode) {
+      currentMode = mode;
+
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById(`tab-${mode}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+        activeBtn.classList.remove('text-slate-600');
+      }
+
+      const chkItems = document.getElementById('chkIncludeItems');
+      const chkAmount = document.getElementById('chkIncludeAmount');
+
+      if (mode === 'BILLING') {
+        chkItems.checked = true;
+        chkAmount.checked = true;
+      } else if (mode === 'PACKING') {
+        chkItems.checked = true;
+        chkAmount.checked = false;
+      } else if (mode === 'COURIER') {
+        document.getElementById('paperSize').value = '4x6';
+        changePaperSize();
+      }
+
+      handleOptionToggle(false);
+      generateSlipId();
+      renderSlip();
+    }
+
+    function generateSlipId() {
+      const prefix = currentMode === 'BILLING' ? 'INV' : (currentMode === 'COURIER' ? 'SHP' : 'PKG');
+      const randomNum = Math.floor(100000 + Math.random() * 900000);
+      document.getElementById('slipId').value = `${prefix}-${randomNum}`;
+    }
+
+    function handleOptionToggle(shouldRender = true) {
+      const includeItems = document.getElementById('chkIncludeItems').checked;
+      const includeAmount = document.getElementById('chkIncludeAmount').checked;
+
+      document.getElementById('itemsSectionWrapper').style.display = includeItems ? 'block' : 'none';
+      document.getElementById('btnAddItem').style.display = includeItems ? 'inline-block' : 'none';
+      document.getElementById('pricingSectionWrapper').style.display = includeAmount ? 'block' : 'none';
+
+      document.querySelectorAll('.rate-column').forEach(el => {
+        el.style.display = includeAmount ? '' : 'none';
+      });
+
+      if (shouldRender) renderSlip();
+    }
+
+    function toggleGstInput() {
+      const isChecked = document.getElementById('chkAddGst').checked;
+      document.getElementById('gstPercent').disabled = !isChecked;
+      renderSlip();
+    }
+
+    function changePaperSize() {
+      const size = document.getElementById('paperSize').value;
+      const slipEl = document.getElementById('printableSlip');
+      const pageStyle = document.getElementById('dynamicPageStyle');
+
+      slipEl.className = 'slip-sheet';
+      if (size === '3inch') {
+        slipEl.classList.add('size-3inch');
+        pageStyle.innerHTML = `@page { size: 3in auto; margin: 0.05in; }`;
+      } else if (size === 'a4') {
+        slipEl.classList.add('size-a4');
+        pageStyle.innerHTML = `@page { size: A4; margin: 0.35in; }`;
+      } else {
+        slipEl.classList.add('size-4x6');
+        pageStyle.innerHTML = `@page { size: 4in 6in; margin: 0.1in; }`;
+      }
+      renderSlip();
+    }
+
+    // ==========================================
+    // ITEMS MANAGEMENT & CALCULATIONS
+    // ==========================================
+    function addItemRow(name = '', qty = 1, rate = 0) {
+      const tbody = document.getElementById('itemsTableBody');
+      const includeAmount = document.getElementById('chkIncludeAmount').checked;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="py-1.5 px-2">
+          <input type="text" class="item-name w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-blue-500" value="${escapeHtml(name)}" placeholder="Item name" oninput="renderSlip()">
+        </td>
+        <td class="py-1.5 px-1.5">
+          <input type="number" class="item-qty w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-blue-500" value="${qty}" step="any" oninput="renderSlip()">
+        </td>
+        <td class="py-1.5 px-1.5 rate-column" style="${includeAmount ? '' : 'display:none;'}">
+          <input type="number" class="item-rate w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-blue-500" value="${rate}" step="any" oninput="renderSlip()">
+        </td>
+        <td class="py-1.5 px-1.5 text-center">
+          <button type="button" onclick="this.closest('tr').remove(); renderSlip();" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg font-bold text-xs">✕</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+      renderSlip();
+    }
+
+    function getFormItems() {
+      const rows = document.querySelectorAll('#itemsTableBody tr');
+      const list = [];
+      rows.forEach(row => {
+        const name = row.querySelector('.item-name').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const rate = parseFloat(row.querySelector('.item-rate').value) || 0;
+        if (name) {
+          list.push({
+            name,
+            qty,
+            rate,
+            total: qty * rate
+          });
+        }
+      });
+      return list;
+    }
+
+    function calculatePricing(items) {
+      const includeItems = document.getElementById('chkIncludeItems').checked;
+      const subTotal = includeItems ? items.reduce((sum, item) => sum + item.total, 0) : 0;
+      const extraCharge = parseFloat(document.getElementById('extraCharge').value) || 0;
+      const discount = parseFloat(document.getElementById('discount').value) || 0;
+      const addGst = document.getElementById('chkAddGst').checked;
+      const gstPercent = addGst ? (parseFloat(document.getElementById('gstPercent').value) || 0) : 0;
+
+      const taxableAmount = Math.max(0, subTotal - discount);
+      const gstAmount = (taxableAmount * gstPercent) / 100;
+      const grandTotal = Math.max(0, taxableAmount + gstAmount + extraCharge);
+
+      return {
+        subTotal,
+        extraCharge,
+        discount,
+        addGst,
+        gstPercent,
+        gstAmount,
+        grandTotal
+      };
+    }
+
+    // ==========================================
+    // LIVE SLIP RENDERER (NO BARCODE, NO TAX/RETAIL INVOICE TEXT)
+    // ==========================================
+    function renderSlip() {
+      const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
+      const slipId = document.getElementById('slipId').value.trim();
+      const slipDate = document.getElementById('slipDate').value;
+      const paymentMode = document.getElementById('paymentMode').value;
+
+      const custName = document.getElementById('custName').value.trim() || 'Customer Name';
+      const custPhone = document.getElementById('custPhone').value.trim() || 'N/A';
+      const custAddress = document.getElementById('custAddress').value.trim();
+      const custPincode = document.getElementById('custPincode').value.trim();
+
+      const courierName = document.getElementById('courierName').value.trim();
+      const trackingId = document.getElementById('trackingId').value.trim();
+      const weightInfo = document.getElementById('weightInfo').value.trim();
+      const notes = document.getElementById('notes').value.trim();
+
+      const includeItems = document.getElementById('chkIncludeItems').checked;
+      const includeAmount = document.getElementById('chkIncludeAmount').checked;
+      const paperSize = document.getElementById('paperSize').value;
+
+      const items = getFormItems();
+      const pricing = calculatePricing(items);
+
+      // Badge ONLY for Courier and Packing modes. NO 'TAX / RETAIL INVOICE' text in Billing mode!
+      const modeBadge = currentMode === 'COURIER'
+        ? 'SHIPPING LABEL'
+        : (currentMode === 'PACKING' ? 'PACKING SLIP' : '');
+
+      const slipContainer = document.getElementById('printableSlip');
+
+      if (paperSize === '3inch') {
+        // ==========================================
+        // 3-INCH POS THERMAL ROLL RECEIPT LAYOUT
+        // ==========================================
+        let itemsBlock3In = '';
+        if (includeItems && items.length > 0) {
+          itemsBlock3In = `
+            <table style="width:100%; border-collapse:collapse; margin:6px 0; font-size:11.5px;">
+              <thead>
+                <tr style="border-top:1px dashed #000; border-bottom:1px dashed #000;">
+                  <th style="padding:4px 2px; text-align:left; font-weight:800;">Item</th>
+                  <th style="padding:4px 2px; text-align:right; font-weight:800;">Qty</th>
+                  ${includeAmount ? '<th style="padding:4px 2px; text-align:right; font-weight:800;">Rate</th><th style="padding:4px 2px; text-align:right; font-weight:800;">Amt</th>' : ''}
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map((it, idx) => `
+                  <tr style="border-bottom:1px dotted #999;">
+                    <td style="padding:4px 2px; font-weight:600; word-break:break-word;">${idx + 1}. ${escapeHtml(it.name)}</td>
+                    <td style="padding:4px 2px; text-align:right; white-space:nowrap;">${it.qty}</td>
+                    ${includeAmount ? `<td style="padding:4px 2px; text-align:right; white-space:nowrap;">${it.rate}</td><td style="padding:4px 2px; text-align:right; font-weight:700; white-space:nowrap;">${it.total.toFixed(2)}</td>` : ''}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+
+        let totalsBlock3In = '';
+        if (includeAmount) {
+          totalsBlock3In = `
+            <div style="border-top:1px dashed #000; padding-top:5px; margin-top:5px; font-size:11.5px; text-align:right; line-height:1.4;">
+              ${includeItems ? `<div>Subtotal: ₹${pricing.subTotal.toFixed(2)}</div>` : ''}
+              ${pricing.discount > 0 ? `<div>Discount: -₹${pricing.discount.toFixed(2)}</div>` : ''}
+              ${pricing.addGst && pricing.gstPercent > 0 ? `<div>GST (${pricing.gstPercent}%): ₹${pricing.gstAmount.toFixed(2)}</div>` : ''}
+              ${pricing.extraCharge > 0 ? `<div>Extra/Shipping: ₹${pricing.extraCharge.toFixed(2)}</div>` : ''}
+              <div style="font-size:14px; font-weight:900; border-top:1.5px solid #000; border-bottom:1.5px solid #000; padding:4px 0; margin-top:4px; display:flex; justify-content:space-between;">
+                <span>TOTAL:</span>
+                <span>₹${pricing.grandTotal.toFixed(2)}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        slipContainer.innerHTML = `
+          <div>
+            <!-- Centered Business Header -->
+            <div style="text-align:center; padding-bottom:6px; border-bottom:1px dashed #000;">
+              <div style="font-weight:900; font-size:15px; text-transform:uppercase; letter-spacing:0.3px;">${escapeHtml(sender.name)}</div>
+              ${sender.tagline ? `<div style="font-size:10.5px; font-weight:600;">${escapeHtml(sender.tagline)}</div>` : ''}
+              <div style="font-size:10.5px; margin-top:2px;">${escapeHtml(sender.address)}</div>
+              <div style="font-size:11px; font-weight:700; margin-top:1px;">Ph: ${escapeHtml(sender.phone)}</div>
+              ${sender.gstin ? `<div style="font-size:10.5px; font-weight:700;">GSTIN: ${escapeHtml(sender.gstin)}</div>` : ''}
+              ${modeBadge ? `
+                <div style="margin-top:5px;">
+                  <span style="background:#000; color:#fff; padding:2px 8px; font-weight:800; font-size:10.5px; letter-spacing:0.5px;">${modeBadge}</span>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Slip Number & Date -->
+            <div style="display:flex; justify-content:space-between; font-size:11px; padding:5px 0; border-bottom:1px dashed #000;">
+              <div><strong>No:</strong> ${escapeHtml(slipId)}</div>
+              <div><strong>Date:</strong> ${escapeHtml(slipDate)}</div>
+            </div>
+
+            <!-- Customer Details (Stacked Clean Block) -->
+            <div style="padding:6px 0; border-bottom:1px dashed #000; font-size:11.5px;">
+              <div style="font-size:10px; font-weight:800; text-transform:uppercase;">${currentMode === 'COURIER' ? 'DELIVER TO:' : 'CUSTOMER:'}</div>
+              <div style="font-weight:900; font-size:13px; margin-top:1px;">${escapeHtml(custName)}</div>
+              <div style="font-weight:700;">Mob: ${escapeHtml(custPhone)}</div>
+              ${custAddress ? `<div style="font-size:11px; margin-top:2px; white-space:pre-line;">${escapeHtml(custAddress)}${custPincode ? ` - <strong>${escapeHtml(custPincode)}</strong>` : ''}</div>` : (custPincode ? `<div style="font-weight:800;">PIN: ${escapeHtml(custPincode)}</div>` : '')}
+            </div>
+
+            <!-- Payment & Courier Meta -->
+            <div style="padding:5px 0; border-bottom:1px dashed #000; font-size:11px; line-height:1.4;">
+              <div><strong>Payment Mode:</strong> ${escapeHtml(paymentMode)}</div>
+              ${courierName ? `<div><strong>Courier:</strong> ${escapeHtml(courierName)}</div>` : ''}
+              ${trackingId ? `<div><strong>Tracking ID:</strong> ${escapeHtml(trackingId)}</div>` : ''}
+              ${weightInfo ? `<div><strong>Weight / Box:</strong> ${escapeHtml(weightInfo)}</div>` : ''}
+            </div>
+
+            ${itemsBlock3In}
+            ${totalsBlock3In}
+          </div>
+
+          <!-- Thermal Footer -->
+          <div style="margin-top:8px;">
+            ${notes ? `<div style="font-size:10.5px; border-top:1px dashed #000; padding-top:4px; margin-bottom:4px;"><strong>Note:</strong> ${escapeHtml(notes)}</div>` : ''}
+            <div style="border-top:1px dashed #000; padding-top:6px; text-align:center; font-size:11px;">
+              <div style="font-weight:800;">*** THANK YOU! ***</div>
+              <div style="font-size:10px; margin-top:1px;">${escapeHtml(sender.name)}</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // ==========================================
+      // 4x6 THERMAL LABEL & A4 INVOICE LAYOUT
+      // ==========================================
+      let itemsBlockStandard = '';
+      if (includeItems && items.length > 0) {
+        itemsBlockStandard = `
+          <table style="width:100%; border-collapse:collapse; margin:8px 0; font-size:12px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #000; padding:4px 6px; text-align:left;">#</th>
+                <th style="border:1px solid #000; padding:4px 6px; text-align:left;">Item Description</th>
+                <th style="border:1px solid #000; padding:4px 6px; text-align:right;">Qty</th>
+                ${includeAmount ? '<th style="border:1px solid #000; padding:4px 6px; text-align:right;">Rate</th><th style="border:1px solid #000; padding:4px 6px; text-align:right;">Amount</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((it, idx) => `
+                <tr>
+                  <td style="border:1px solid #000; padding:4px 6px;">${idx + 1}</td>
+                  <td style="border:1px solid #000; padding:4px 6px; font-weight:600;">${escapeHtml(it.name)}</td>
+                  <td style="border:1px solid #000; padding:4px 6px; text-align:right;">${it.qty}</td>
+                  ${includeAmount ? `<td style="border:1px solid #000; padding:4px 6px; text-align:right;">₹${it.rate}</td><td style="border:1px solid #000; padding:4px 6px; text-align:right; font-weight:700;">₹${it.total.toFixed(2)}</td>` : ''}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      let totalsBlockStandard = '';
+      if (includeAmount) {
+        totalsBlockStandard = `
+          <div style="text-align:right; font-size:12px; margin-top:6px; line-height:1.45;">
+            ${includeItems ? `<div>Subtotal: ₹${pricing.subTotal.toFixed(2)}</div>` : ''}
+            ${pricing.discount > 0 ? `<div>Discount: -₹${pricing.discount.toFixed(2)}</div>` : ''}
+            ${pricing.addGst && pricing.gstPercent > 0 ? `<div>GST (${pricing.gstPercent}%): ₹${pricing.gstAmount.toFixed(2)}</div>` : ''}
+            ${pricing.extraCharge > 0 ? `<div>Shipping / Extra: ₹${pricing.extraCharge.toFixed(2)}</div>` : ''}
+            <div style="font-size:15px; font-weight:900; border-top:2px solid #000; border-bottom:2px solid #000; padding:4px 0; margin-top:4px;">
+              GRAND TOTAL: ₹${pricing.grandTotal.toFixed(2)}
+            </div>
+          </div>
+        `;
+      }
+
+      slipContainer.innerHTML = `
+        <div>
+          <!-- Clean Header (Business on Left, Slip # + Date on Right, NO 'TAX / RETAIL INVOICE' text) -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:8px; gap:8px;">
+            <div>
+              <div style="font-weight:900; font-size:16px; line-height:1.15;">${escapeHtml(sender.name)}</div>
+              ${sender.tagline ? `<div style="font-size:11px; font-weight:600;">${escapeHtml(sender.tagline)}</div>` : ''}
+              <div style="font-size:11px; margin-top:2px; max-width:215px;">${escapeHtml(sender.address)}</div>
+              <div style="font-size:11px; font-weight:700; margin-top:1px;">Ph: ${escapeHtml(sender.phone)} ${sender.gstin ? `| GSTIN: ${escapeHtml(sender.gstin)}` : ''}</div>
+            </div>
+            <div style="text-align:right; flex-shrink:0;">
+              ${modeBadge ? `<span style="background:#000; color:#fff; padding:3px 8px; font-weight:800; font-size:11px; letter-spacing:0.5px; display:inline-block; margin-bottom:4px;">${modeBadge}</span>` : ''}
+              <div style="font-size:13px; font-weight:800;">#${escapeHtml(slipId)}</div>
+              <div style="font-size:11px; font-weight:600;">Date: ${escapeHtml(slipDate)}</div>
+            </div>
+          </div>
+
+          <!-- Customer / Receiver Box -->
+          <div style="border:1.5px solid #000; padding:8px; margin-bottom:8px;">
+            <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:2px;">
+              ${currentMode === 'COURIER' ? 'DELIVER TO (RECEIVER):' : 'CUSTOMER DETAILS:'}
+            </div>
+            <div style="font-size:16px; font-weight:900; line-height:1.2;">${escapeHtml(custName)}</div>
+            ${custAddress ? `<div style="font-size:12.5px; white-space:pre-line; margin-top:3px;">${escapeHtml(custAddress)}</div>` : ''}
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; flex-wrap:wrap; gap:4px;">
+              <div style="font-weight:800; font-size:13px;">Mob: ${escapeHtml(custPhone)}</div>
+              ${custPincode ? `<div style="border:1.5px solid #000; padding:1px 7px; font-weight:900; font-size:13.5px;">PIN: ${escapeHtml(custPincode)}</div>` : ''}
+            </div>
+          </div>
+
+          <!-- Payment & Dispatch Box -->
+          <div style="border:1.5px solid #000; padding:6px 8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:11.5px;">
+            <div>
+              <div style="font-weight:900; font-size:12px;">MODE: ${escapeHtml(paymentMode)}</div>
+              ${courierName ? `<div><strong>Courier:</strong> ${escapeHtml(courierName)}</div>` : ''}
+            </div>
+            <div style="text-align:right;">
+              ${trackingId ? `<div style="font-weight:800;">Tracking ID: ${escapeHtml(trackingId)}</div>` : ''}
+              ${weightInfo ? `<div><strong>Weight/Box:</strong> ${escapeHtml(weightInfo)}</div>` : ''}
+              ${includeItems && items.length > 0 ? `<div><strong>Total Items:</strong> ${items.length}</div>` : ''}
+            </div>
+          </div>
+
+          ${itemsBlockStandard}
+          ${totalsBlockStandard}
+        </div>
+
+        <!-- Footer -->
+        <div style="margin-top:10px;">
+          ${notes ? `<div style="font-size:11px; border:1px solid #000; padding:4px 6px; margin-bottom:6px;"><strong>Note:</strong> ${escapeHtml(notes)}</div>` : ''}
+          <div style="border-top:1.5px dashed #000; padding-top:5px; text-align:center; font-size:11px;">
+            <div style="font-weight:700;">Thank you for your business!</div>
+            <div style="font-size:10px;">${escapeHtml(sender.name)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // CUSTOMER AUTO-FILL ON 10-DIGIT PHONE
+    // ==========================================
+    function onPhoneInput() {
+      renderSlip();
+      const rawPhone = document.getElementById('custPhone').value.replace(/\D/g, '');
+      if (rawPhone.length >= 10) {
+        const last10 = rawPhone.slice(-10);
+
+        // Search synced customersDB first
+        let found = customersDB.find(c => String(c.phone || '').replace(/\D/g, '').slice(-10) === last10);
+
+        // Fallback to local slipsHistory
+        if (!found) {
+          const histMatch = slipsHistory.find(s => String(s.phone || '').replace(/\D/g, '').slice(-10) === last10);
+          if (histMatch) {
+            found = {
+              name: histMatch.customerName,
+              address: histMatch.address,
+              pincode: histMatch.pincode
+            };
+          }
+        }
+
+        if (found) {
+          if (found.name) document.getElementById('custName').value = found.name;
+          if (found.address) document.getElementById('custAddress').value = found.address;
+          if (found.pincode) document.getElementById('custPincode').value = found.pincode;
+          renderSlip();
+          showToast(`Customer auto-filled: ${found.name}`, 'info');
+        }
+      }
+    }
+
+    // ==========================================
+    // SAVE, PRINT, WHATSAPP & CLOUD SYNC
+    // ==========================================
+    async function saveSlip(shouldPrint) {
+      const custName = document.getElementById('custName').value.trim();
+      const custPhone = document.getElementById('custPhone').value.trim();
+
+      if (!custName) {
+        showToast('Please enter Customer Name first.', 'error');
+        document.getElementById('custName').focus();
+        return;
+      }
+
+      const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
+      const includeItems = document.getElementById('chkIncludeItems').checked;
+      const includeAmount = document.getElementById('chkIncludeAmount').checked;
+      const items = getFormItems();
+      const pricing = calculatePricing(items);
+
+      const slipRecord = {
+        timestamp: new Date().toISOString(),
+        slipId: document.getElementById('slipId').value.trim(),
+        slipDate: document.getElementById('slipDate').value,
+        slipType: currentMode,
+        senderName: sender.name,
+        customerName: custName,
+        phone: custPhone,
+        address: document.getElementById('custAddress').value.trim(),
+        pincode: document.getElementById('custPincode').value.trim(),
+        paymentMode: document.getElementById('paymentMode').value,
+        courierName: document.getElementById('courierName').value.trim(),
+        trackingId: document.getElementById('trackingId').value.trim(),
+        weightInfo: document.getElementById('weightInfo').value.trim(),
+        extraCharge: includeAmount ? pricing.extraCharge : 0,
+        discount: includeAmount ? pricing.discount : 0,
+        gstRate: (includeAmount && pricing.addGst) ? pricing.gstPercent : 0,
+        gstType: 'GST',
+        notes: document.getElementById('notes').value.trim(),
+        items: includeItems ? items : [],
+        grandTotal: includeAmount ? pricing.grandTotal : 0,
+        includeItems,
+        includeAmount
+      };
+
+      // 1. Save to Local History (Replace if same slipId exists, else prepend)
+      const existingIdx = slipsHistory.findIndex(s => s.slipId === slipRecord.slipId);
+      if (existingIdx >= 0) {
+        slipsHistory[existingIdx] = slipRecord;
+      } else {
+        slipsHistory.unshift(slipRecord);
+      }
+      if (slipsHistory.length > 250) slipsHistory.pop();
+      localStorage.setItem('slip_history', JSON.stringify(slipsHistory));
+
+      // 2. Upsert Customer in Local CustomersDB
+      if (custPhone) {
+        const clean10 = custPhone.replace(/\D/g, '').slice(-10);
+        const custObj = {
+          phone: custPhone,
+          name: custName,
+          address: slipRecord.address,
+          pincode: slipRecord.pincode
+        };
+        const cIdx = customersDB.findIndex(c => String(c.phone || '').replace(/\D/g, '').slice(-10) === clean10);
+        if (cIdx >= 0) {
+          customersDB[cIdx] = custObj;
+        } else {
+          customersDB.unshift(custObj);
+        }
+        localStorage.setItem('slip_customers', JSON.stringify(customersDB));
+      }
+
+      // 3. Sync to Google Apps Script if configured
+      const scriptUrl = localStorage.getItem('slip_script_url');
+      if (scriptUrl) {
+        showToast('Saving slip to Google Sheets...', 'info');
+        try {
+          await fetch(scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(slipRecord)
+          });
+          showToast('Saved locally & synced to Google Sheets!', 'success');
+        } catch (err) {
+          showToast('Saved locally (Offline / Sheet sync failed).', 'warning');
+        }
+      } else {
+        showToast('Slip saved locally!', 'success');
+      }
+
+      if (shouldPrint) {
+        setTimeout(() => {
+          window.print();
+        }, 250);
+      }
+    }
+
+    async function syncFromCloud(silent = false) {
+      const scriptUrl = localStorage.getItem('slip_script_url');
+      if (!scriptUrl) {
+        if (!silent) showToast('Please add Google Apps Script URL in Setup first.', 'warning');
+        return;
+      }
+
+      if (!silent) showToast('Syncing customers & slips from Google Sheets...', 'info');
+      try {
+        const response = await fetch(`${scriptUrl}?action=syncAll`);
+        const data = await response.json();
+        if (data && data.status === 'success') {
+          if (Array.isArray(data.customers)) {
+            customersDB = data.customers;
+            localStorage.setItem('slip_customers', JSON.stringify(customersDB));
+          }
+          if (Array.isArray(data.slips) && data.slips.length > 0) {
+            slipsHistory = data.slips;
+            localStorage.setItem('slip_history', JSON.stringify(slipsHistory));
+          }
+          if (!silent) showToast(`Synced ${customersDB.length} customers & ${slipsHistory.length} slips!`, 'success');
+        }
+      } catch (err) {
+        if (!silent) showToast('Sync failed. Check your Web App URL & permissions.', 'error');
+      }
+    }
+
+    function shareWhatsApp() {
+      const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
+      const slipId = document.getElementById('slipId').value.trim();
+      const custName = document.getElementById('custName').value.trim() || 'Customer';
+      const rawPhone = document.getElementById('custPhone').value.replace(/\D/g, '');
+      const includeItems = document.getElementById('chkIncludeItems').checked;
+      const includeAmount = document.getElementById('chkIncludeAmount').checked;
+      const items = getFormItems();
+      const pricing = calculatePricing(items);
+      const courierName = document.getElementById('courierName').value.trim();
+      const trackingId = document.getElementById('trackingId').value.trim();
+
+      let msg = `*${sender.name}*\n`;
+      msg += `Slip No: *#${slipId}*\n`;
+      msg += `Customer: *${custName}*\n`;
+
+      if (includeItems && items.length > 0) {
+        msg += `\n*Items:*\n`;
+        items.forEach((it, idx) => {
+          msg += includeAmount
+            ? `${idx + 1}. ${it.name} (${it.qty}) - ₹${it.total.toFixed(2)}\n`
+            : `${idx + 1}. ${it.name} (Qty: ${it.qty})\n`;
+        });
+      }
+
+      if (includeAmount) {
+        msg += `\n*Grand Total: ₹${pricing.grandTotal.toFixed(2)}*\n`;
+        msg += `Payment: ${document.getElementById('paymentMode').value}\n`;
+      }
+
+      if (courierName || trackingId) {
+        msg += `\n*Dispatch Info:*\n`;
+        if (courierName) msg += `Courier: ${courierName}\n`;
+        if (trackingId) msg += `Tracking ID: ${trackingId}\n`;
+      }
+
+      msg += `\nThank you for your business!`;
+
+      const targetPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+      const waUrl = targetPhone
+        ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+      window.open(waUrl, '_blank');
+    }
+
+    // ==========================================
+    // SETUP MODAL (BUSINESS PROFILES & SCRIPT URL)
+    // ==========================================
+    function openSetupModal() {
+      document.getElementById('cfgScriptUrl').value = localStorage.getItem('slip_script_url') || '';
+      renderProfilesList();
+      loadProfileIntoForm(activeProfileIndex);
+      document.getElementById('setupModal').classList.remove('hidden');
+    }
+
+    function closeSetupModal() {
+      document.getElementById('setupModal').classList.add('hidden');
+    }
+
+    function renderProfilesList() {
+      const container = document.getElementById('profilesListContainer');
+      container.innerHTML = profiles.map((p, idx) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl border ${idx === activeProfileIndex ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-white'}">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">${escapeHtml(p.name)} ${idx === activeProfileIndex ? '<span class="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded ml-1">Active</span>' : ''}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(p.phone)} | ${escapeHtml(p.address)}</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="loadProfileIntoForm(${idx})" class="text-xs font-bold text-blue-600 hover:bg-blue-100 px-2 py-1 rounded">Edit</button>
+            ${profiles.length > 1 ? `<button type="button" onclick="deleteBusinessProfile(${idx})" class="text-xs font-bold text-red-600 hover:bg-red-100 px-2 py-1 rounded">Del</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadProfileIntoForm(idx) {
+      const p = profiles[idx] || DEFAULT_PROFILE;
+      document.getElementById('editProfileIndex').value = idx;
+      document.getElementById('profileFormHeading').innerText = `Editing Profile: ${p.name}`;
+      document.getElementById('profName').value = p.name || '';
+      document.getElementById('profPhone').value = p.phone || '';
+      document.getElementById('profTagline').value = p.tagline || '';
+      document.getElementById('profGstin').value = p.gstin || '';
+      document.getElementById('profAddress').value = p.address || '';
+    }
+
+    function prepareNewProfileForm() {
+      document.getElementById('editProfileIndex').value = '-1';
+      document.getElementById('profileFormHeading').innerText = 'Add New Business Profile';
+      document.getElementById('profName').value = '';
+      document.getElementById('profPhone').value = '';
+      document.getElementById('profTagline').value = '';
+      document.getElementById('profGstin').value = '';
+      document.getElementById('profAddress').value = '';
+    }
+
+    function saveBusinessProfile() {
+      const name = document.getElementById('profName').value.trim();
+      const phone = document.getElementById('profPhone').value.trim();
+      const address = document.getElementById('profAddress').value.trim();
+
+      if (!name) {
+        showToast('Business Name is required.', 'error');
+        return;
+      }
+
+      const profileObj = {
+        name,
+        phone: phone || '+91-0000000000',
+        tagline: document.getElementById('profTagline').value.trim(),
+        gstin: document.getElementById('profGstin').value.trim(),
+        address: address || 'Business Address'
+      };
+
+      const idx = parseInt(document.getElementById('editProfileIndex').value, 10);
+      if (idx === -1) {
+        profiles.push(profileObj);
+        activeProfileIndex = profiles.length - 1;
+      } else {
+        profiles[idx] = profileObj;
+        activeProfileIndex = idx;
+      }
+
+      localStorage.setItem('slip_profiles', JSON.stringify(profiles));
+      localStorage.setItem('slip_active_profile', String(activeProfileIndex));
+      populateProfileDropdown();
+      renderProfilesList();
+      renderSlip();
+      showToast('Business profile saved!', 'success');
+    }
+
+    function deleteBusinessProfile(idx) {
+      if (profiles.length <= 1) return;
+      profiles.splice(idx, 1);
+      if (activeProfileIndex >= profiles.length) activeProfileIndex = 0;
+      localStorage.setItem('slip_profiles', JSON.stringify(profiles));
+      localStorage.setItem('slip_active_profile', String(activeProfileIndex));
+      populateProfileDropdown();
+      renderProfilesList();
+      loadProfileIntoForm(activeProfileIndex);
+      renderSlip();
+    }
+
+    function saveGlobalSettings() {
+      const scriptUrl = document.getElementById('cfgScriptUrl').value.trim();
+      localStorage.setItem('slip_script_url', scriptUrl);
+      closeSetupModal();
+      renderSlip();
+      if (scriptUrl) {
+        syncFromCloud();
+      } else {
+        showToast('Settings saved!', 'success');
+      }
+    }
+
+    // ==========================================
+    // SLIP HISTORY MODAL & REPRINT LOADER
+    // ==========================================
+    function openHistoryModal() {
+      document.getElementById('historySearchInput').value = '';
+      renderHistoryList();
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+    }
+
+    function renderHistoryList() {
+      const query = document.getElementById('historySearchInput').value.trim().toLowerCase();
+      const container = document.getElementById('historyListContainer');
+
+      const filtered = slipsHistory.filter(s => {
+        if (!query) return true;
+        return (
+          String(s.slipId || '').toLowerCase().includes(query) ||
+          String(s.customerName || '').toLowerCase().includes(query) ||
+          String(s.phone || '').toLowerCase().includes(query) ||
+          String(s.trackingId || '').toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-sm text-slate-400 font-semibold">No saved slips found.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((s, idx) => `
+        <div class="border border-slate-200 rounded-xl p-3.5 hover:border-blue-400 transition flex flex-wrap items-center justify-between gap-3 bg-white">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-extrabold text-sm text-slate-900">#${escapeHtml(s.slipId)}</span>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(s.slipType || 'BILLING')}</span>
+              <span class="text-xs text-slate-500">${escapeHtml(s.slipDate || '')}</span>
+            </div>
+            <div class="text-sm font-bold text-slate-800 mt-1">${escapeHtml(s.customerName)} <span class="text-xs font-normal text-slate-500">(${escapeHtml(s.phone || 'No Phone')})</span></div>
+            <div class="text-xs text-slate-500 mt-0.5">
+              ${s.trackingId ? `Tracking: <strong>${escapeHtml(s.trackingId)}</strong> • ` : ''}
+              ${s.grandTotal > 0 ? `Total: <strong>₹${Number(s.grandTotal).toFixed(2)}</strong>` : 'No Pricing'}
+            </div>
+          </div>
+          <button type="button" onclick="loadHistorySlip(${idx}, '${escapeHtml(query)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow-sm">
+            Load / Reprint
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function loadHistorySlip(filteredIdx, query) {
+      const filtered = slipsHistory.filter(s => {
+        if (!query) return true;
+        return (
+          String(s.slipId || '').toLowerCase().includes(query) ||
+          String(s.customerName || '').toLowerCase().includes(query) ||
+          String(s.phone || '').toLowerCase().includes(query) ||
+          String(s.trackingId || '').toLowerCase().includes(query)
+        );
+      });
+
+      const slip = filtered[filteredIdx];
+      if (!slip) return;
+
+      if (slip.slipType && ['BILLING', 'COURIER', 'PACKING'].includes(slip.slipType)) {
+        setMode(slip.slipType);
+      }
+
+      document.getElementById('slipId').value = slip.slipId || '';
+      document.getElementById('slipDate').value = slip.slipDate || '';
+      document.getElementById('paymentMode').value = slip.paymentMode || 'PREPAID / PAID';
+      document.getElementById('custPhone').value = slip.phone || '';
+      document.getElementById('custName').value = slip.customerName || '';
+      document.getElementById('custAddress').value = slip.address || '';
+      document.getElementById('custPincode').value = slip.pincode || '';
+      document.getElementById('courierName').value = slip.courierName || '';
+      document.getElementById('trackingId').value = slip.trackingId || '';
+      document.getElementById('weightInfo').value = slip.weightInfo || '';
+      document.getElementById('extraCharge').value = slip.extraCharge || 0;
+      document.getElementById('discount').value = slip.discount || 0;
+      document.getElementById('notes').value = slip.notes || '';
+
+      const gstRate = Number(slip.gstRate || 0);
+      document.getElementById('chkAddGst').checked = gstRate > 0;
+      document.getElementById('gstPercent').disabled = !(gstRate > 0);
+      if (gstRate > 0) document.getElementById('gstPercent').value = gstRate;
+
+      const tbody = document.getElementById('itemsTableBody');
+      tbody.innerHTML = '';
+      if (Array.isArray(slip.items) && slip.items.length > 0) {
+        slip.items.forEach(it => addItemRow(it.name, it.qty, it.rate));
+      } else {
+        addItemRow('', 1, 0);
+      }
+
+      const hasItems = typeof slip.includeItems === 'boolean' ? slip.includeItems : (Array.isArray(slip.items) && slip.items.length > 0);
+      const hasAmount = typeof slip.includeAmount === 'boolean' ? slip.includeAmount : (Number(slip.grandTotal || 0) > 0);
+
+      document.getElementById('chkIncludeItems').checked = hasItems;
+      document.getElementById('chkIncludeAmount').checked = hasAmount;
+      handleOptionToggle(false);
+
+      renderSlip();
+      closeHistoryModal();
+      showToast(`Loaded slip #${slip.slipId}`, 'success');
+    }
+
+    // ==========================================
+    // UTILITIES
+    // ==========================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      banner.innerText = message;
+      banner.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl text-sm font-bold text-white transition-all duration-300';
+
+      if (type === 'success') banner.classList.add('bg-emerald-600');
+      else if (type === 'error') banner.classList.add('bg-red-600');
+      else if (type === 'warning') banner.classList.add('bg-amber-600');
+      else banner.classList.add('bg-slate-900');
+
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
