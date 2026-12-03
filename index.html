@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>All-in-One Slip & Billing System</title>
+  <title>All-in-One Offline Slip & Billing System</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas for crisp 1-click PNG Image Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * {
@@ -43,7 +45,7 @@
       padding: 24px;
     }
 
-    /* Print Isolation & Clean Formatting */
+    /* Direct Thermal & A4 Print Isolation */
     @media print {
       body * {
         visibility: hidden !important;
@@ -69,7 +71,7 @@
   <style id="dynamicPageStyle">
     @page {
       size: 4in 6in;
-      margin: 0.1in;
+      margin: 0.08in;
     }
   </style>
 </head>
@@ -80,12 +82,12 @@
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 flex-wrap">
         <div class="flex items-center gap-2">
-          <span class="bg-blue-600 text-white p-1.5 rounded-lg font-black text-sm">SLIP</span>
+          <span class="bg-emerald-500 text-slate-950 px-2 py-1 rounded-lg font-black text-xs tracking-wide">OFFLINE PRO</span>
           <h1 class="font-extrabold text-base sm:text-lg tracking-tight">All-in-One Slip System</h1>
         </div>
         <!-- Business Profile Switcher -->
         <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-          <span class="text-[11px] uppercase font-bold text-slate-400">Business:</span>
+          <span class="text-[11px] uppercase font-bold text-slate-400">Sender:</span>
           <select id="profileSwitcher" onchange="switchProfile(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer">
           </select>
         </div>
@@ -93,25 +95,22 @@
 
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="openHistoryModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-          <span>📜</span> <span>History</span>
-        </button>
-        <button type="button" onclick="syncFromCloud()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-          <span>🔄</span> <span>Sync</span>
+          <span>📜</span> <span>History (<span id="historyCountBadge">0</span>)</span>
         </button>
         <button type="button" onclick="openSetupModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <span>⚙️</span> <span>Setup</span>
+          <span>⚙️</span> <span>Business & Backup</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- NOTIFICATION BANNER -->
+  <!-- NOTIFICATION TOAST -->
   <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl text-sm font-bold text-white transition-all duration-300"></div>
 
   <!-- MAIN WORKSPACE -->
   <main class="max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
 
-    <!-- LEFT COLUMN: FORM CONTROLS (7 Cols) -->
+    <!-- LEFT COLUMN: INPUT FORM (7 Cols) -->
     <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
 
       <!-- SLIP MODE TABS -->
@@ -155,7 +154,7 @@
       <div class="border-t border-slate-200 pt-4 mb-5">
         <div class="flex items-center justify-between mb-2.5">
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Customer / Receiver Details</h2>
-          <span class="text-[11px] text-blue-600 font-semibold">Auto-fills on 10-digit mobile</span>
+          <span class="text-[11px] text-emerald-600 font-bold">Auto-fills on 10-digit mobile</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -240,7 +239,7 @@
 
       <!-- PRICING, CHARGES & GST SECTION -->
       <div id="pricingSectionWrapper" class="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Shipping / Extra Charge (₹)</label>
             <input type="number" id="extraCharge" value="0" min="0" step="any" oninput="renderSlip()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
@@ -266,17 +265,22 @@
         <input type="text" id="notes" placeholder="e.g. Fragile, Handle with care, Thank you for your order!" oninput="renderSlip()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
       </div>
 
-      <!-- PRIMARY ACTION BUTTONS -->
+      <!-- PRIMARY ACTION BUTTONS: DIRECT PRINT, PNG IMAGE DOWNLOAD & WHATSAPP -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button type="button" onclick="saveSlip(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
-          <span>💾</span> <span>Save Slip</span>
+        <button type="button" onclick="handleDirectPrint()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+          <span>🖨️</span> <span>Direct Print</span>
         </button>
-        <button type="button" onclick="saveSlip(true)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
-          <span>🖨️</span> <span>Save & Print</span>
+        <button type="button" onclick="downloadSlipImage()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+          <span>🖼️</span> <span>Download PNG</span>
         </button>
         <button type="button" onclick="shareWhatsApp()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
-          <span>📲</span> <span>WhatsApp Share</span>
+          <span>📲</span> <span>WhatsApp Text</span>
         </button>
+      </div>
+
+      <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 px-1">
+        <span>* Clicking Print or Download auto-saves customer & slip offline.</span>
+        <button type="button" onclick="clearFormForNext()" class="text-blue-600 hover:underline font-bold">+ Clear / New Slip</button>
       </div>
     </section>
 
@@ -285,16 +289,16 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex-1 flex flex-col">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <h2 class="text-sm font-extrabold text-slate-800">Live Print Preview</h2>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <h2 class="text-sm font-extrabold text-slate-800">Live Print & Image Preview</h2>
           </div>
 
           <div class="flex items-center gap-2">
-            <label for="paperSize" class="text-xs font-bold text-slate-600">Paper:</label>
+            <label for="paperSize" class="text-xs font-bold text-slate-600">Size:</label>
             <select id="paperSize" onchange="changePaperSize()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-blue-500">
               <option value="4x6">4x6 Thermal Label</option>
               <option value="3inch">3-Inch Receipt Roll</option>
-              <option value="a4">A4 / Half-Page Invoice</option>
+              <option value="a4">A4 / Half-Page</option>
             </select>
           </div>
         </div>
@@ -308,25 +312,18 @@
     </section>
   </main>
 
-  <!-- SETUP MODAL (BUSINESS PROFILES & GOOGLE SHEETS) -->
+  <!-- SETUP MODAL (BUSINESS PROFILES & OFFLINE JSON BACKUP/RESTORE) -->
   <div id="setupModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-        <h3 class="text-lg font-extrabold text-slate-900">⚙️ Business Profiles & Cloud Setup</h3>
+        <h3 class="text-lg font-extrabold text-slate-900">⚙️ Business Profiles & Data Backup</h3>
         <button type="button" onclick="closeSetupModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
-      </div>
-
-      <!-- Google Apps Script URL -->
-      <div class="mb-5 bg-blue-50/70 border border-blue-200 rounded-xl p-3.5">
-        <label class="block text-xs font-extrabold text-blue-900 uppercase mb-1">Google Apps Script Web App URL</label>
-        <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-white border border-blue-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
-        <p class="text-[11px] text-blue-700 mt-1">Paste your deployed Web App URL to sync customers and slips automatically.</p>
       </div>
 
       <!-- Saved Profiles List -->
       <div class="mb-4">
         <div class="flex items-center justify-between mb-2">
-          <h4 class="text-xs font-extrabold uppercase text-slate-500">Saved Business Profiles</h4>
+          <h4 class="text-xs font-extrabold uppercase text-slate-500">Your Business / Sender Profiles</h4>
           <button type="button" onclick="prepareNewProfileForm()" class="text-xs font-bold text-blue-600 hover:underline">+ Add New Business</button>
         </div>
         <div id="profilesListContainer" class="space-y-2 mb-4"></div>
@@ -361,13 +358,27 @@
           <textarea id="profAddress" rows="2" placeholder="Shop No, Market, City, State, Pincode" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
         </div>
         <div class="mt-3 flex justify-end">
-          <button type="button" onclick="saveBusinessProfile()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg">Save Business Profile</button>
+          <button type="button" onclick="saveBusinessProfile()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg">Save Business Profile</button>
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 border-t border-slate-200 pt-3">
-        <button type="button" onclick="closeSetupModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Close</button>
-        <button type="button" onclick="saveGlobalSettings()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-xs font-bold">Save & Apply All</button>
+      <!-- Offline Backup & Restore -->
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 mb-4">
+        <h4 class="text-xs font-extrabold uppercase text-emerald-900 mb-1">Offline Data Backup & Restore</h4>
+        <p class="text-[11px] text-emerald-800 mb-3">All customers & slips are saved safely on this device. Export a backup file anytime to transfer to another phone or PC.</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportBackupJson()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg">
+            ⬇️ Export Data Backup (.json)
+          </button>
+          <label class="bg-white hover:bg-slate-50 border border-emerald-300 text-emerald-900 text-xs font-bold px-3.5 py-2 rounded-lg cursor-pointer">
+            ⬆️ Restore Backup (.json)
+            <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+
+      <div class="flex justify-end border-t border-slate-200 pt-3">
+        <button type="button" onclick="closeSetupModal()" class="bg-slate-900 text-white px-5 py-2 rounded-lg text-xs font-bold">Done</button>
       </div>
     </div>
   </div>
@@ -378,13 +389,13 @@
       <div class="flex items-center justify-between border-b border-slate-200 p-4 sm:p-5">
         <div>
           <h3 class="text-lg font-extrabold text-slate-900">📜 Saved Slips History</h3>
-          <p class="text-xs text-slate-500">Search by Slip ID, Customer Name, Phone, or Tracking ID</p>
+          <p class="text-xs text-slate-500">Search by Slip No, Customer Name, Phone, or Tracking ID</p>
         </div>
         <button type="button" onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
 
       <div class="p-4 border-b border-slate-100 bg-slate-50">
-        <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="🔍 Type to search slips..." class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+        <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="🔍 Type to search saved slips..." class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
       </div>
 
       <div id="historyListContainer" class="p-4 overflow-y-auto space-y-2.5 flex-1">
@@ -395,7 +406,7 @@
 
   <script>
     // ==========================================
-    // STATE & INITIALIZATION
+    // STATE & OFFLINE STORAGE INITIALIZATION
     // ==========================================
     let currentMode = 'BILLING';
     let profiles = [];
@@ -421,10 +432,6 @@
         }
         changePaperSize();
         renderSlip();
-
-        if (localStorage.getItem('slip_script_url')) {
-          syncFromCloud(true);
-        }
       } catch (err) {
         console.error('Initialization error:', err);
       }
@@ -454,6 +461,11 @@
       }
 
       populateProfileDropdown();
+      updateHistoryBadge();
+    }
+
+    function updateHistoryBadge() {
+      document.getElementById('historyCountBadge').innerText = slipsHistory.length;
     }
 
     function populateProfileDropdown() {
@@ -545,7 +557,7 @@
         pageStyle.innerHTML = `@page { size: A4; margin: 0.35in; }`;
       } else {
         slipEl.classList.add('size-4x6');
-        pageStyle.innerHTML = `@page { size: 4in 6in; margin: 0.1in; }`;
+        pageStyle.innerHTML = `@page { size: 4in 6in; margin: 0.08in; }`;
       }
       renderSlip();
     }
@@ -618,7 +630,7 @@
     }
 
     // ==========================================
-    // LIVE SLIP RENDERER (NO BARCODE, NO TAX/RETAIL INVOICE TEXT)
+    // LIVE SLIP RENDERER
     // ==========================================
     function renderSlip() {
       const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
@@ -643,7 +655,7 @@
       const items = getFormItems();
       const pricing = calculatePricing(items);
 
-      // Badge ONLY for Courier and Packing modes. NO 'TAX / RETAIL INVOICE' text in Billing mode!
+      // Badge ONLY for Courier and Packing modes. No 'TAX / RETAIL INVOICE' text anywhere.
       const modeBadge = currentMode === 'COURIER'
         ? 'SHIPPING LABEL'
         : (currentMode === 'PACKING' ? 'PACKING SLIP' : '');
@@ -716,7 +728,7 @@
               <div><strong>Date:</strong> ${escapeHtml(slipDate)}</div>
             </div>
 
-            <!-- Customer Details (Stacked Clean Block) -->
+            <!-- Customer Details -->
             <div style="padding:6px 0; border-bottom:1px dashed #000; font-size:11.5px;">
               <div style="font-size:10px; font-weight:800; text-transform:uppercase;">${currentMode === 'COURIER' ? 'DELIVER TO:' : 'CUSTOMER:'}</div>
               <div style="font-weight:900; font-size:13px; margin-top:1px;">${escapeHtml(custName)}</div>
@@ -794,7 +806,7 @@
 
       slipContainer.innerHTML = `
         <div>
-          <!-- Clean Header (Business on Left, Slip # + Date on Right, NO 'TAX / RETAIL INVOICE' text) -->
+          <!-- Clean Header -->
           <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:8px; gap:8px;">
             <div>
               <div style="font-weight:900; font-size:16px; line-height:1.15;">${escapeHtml(sender.name)}</div>
@@ -859,10 +871,8 @@
       if (rawPhone.length >= 10) {
         const last10 = rawPhone.slice(-10);
 
-        // Search synced customersDB first
         let found = customersDB.find(c => String(c.phone || '').replace(/\D/g, '').slice(-10) === last10);
 
-        // Fallback to local slipsHistory
         if (!found) {
           const histMatch = slipsHistory.find(s => String(s.phone || '').replace(/\D/g, '').slice(-10) === last10);
           if (histMatch) {
@@ -885,18 +895,13 @@
     }
 
     // ==========================================
-    // SAVE, PRINT, WHATSAPP & CLOUD SYNC
+    // SAVE RECORD LOCALLY (CALLED AUTOMATICALLY ON PRINT/DOWNLOAD)
     // ==========================================
-    async function saveSlip(shouldPrint) {
+    function saveSlipLocally() {
       const custName = document.getElementById('custName').value.trim();
+      if (!custName) return false;
+
       const custPhone = document.getElementById('custPhone').value.trim();
-
-      if (!custName) {
-        showToast('Please enter Customer Name first.', 'error');
-        document.getElementById('custName').focus();
-        return;
-      }
-
       const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
       const includeItems = document.getElementById('chkIncludeItems').checked;
       const includeAmount = document.getElementById('chkIncludeAmount').checked;
@@ -920,7 +925,6 @@
         extraCharge: includeAmount ? pricing.extraCharge : 0,
         discount: includeAmount ? pricing.discount : 0,
         gstRate: (includeAmount && pricing.addGst) ? pricing.gstPercent : 0,
-        gstType: 'GST',
         notes: document.getElementById('notes').value.trim(),
         items: includeItems ? items : [],
         grandTotal: includeAmount ? pricing.grandTotal : 0,
@@ -928,17 +932,16 @@
         includeAmount
       };
 
-      // 1. Save to Local History (Replace if same slipId exists, else prepend)
       const existingIdx = slipsHistory.findIndex(s => s.slipId === slipRecord.slipId);
       if (existingIdx >= 0) {
         slipsHistory[existingIdx] = slipRecord;
       } else {
         slipsHistory.unshift(slipRecord);
       }
-      if (slipsHistory.length > 250) slipsHistory.pop();
+      if (slipsHistory.length > 500) slipsHistory.pop();
       localStorage.setItem('slip_history', JSON.stringify(slipsHistory));
+      updateHistoryBadge();
 
-      // 2. Upsert Customer in Local CustomersDB
       if (custPhone) {
         const clean10 = custPhone.replace(/\D/g, '').slice(-10);
         const custObj = {
@@ -956,60 +959,74 @@
         localStorage.setItem('slip_customers', JSON.stringify(customersDB));
       }
 
-      // 3. Sync to Google Apps Script if configured
-      const scriptUrl = localStorage.getItem('slip_script_url');
-      if (scriptUrl) {
-        showToast('Saving slip to Google Sheets...', 'info');
-        try {
-          await fetch(scriptUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(slipRecord)
-          });
-          showToast('Saved locally & synced to Google Sheets!', 'success');
-        } catch (err) {
-          showToast('Saved locally (Offline / Sheet sync failed).', 'warning');
-        }
-      } else {
-        showToast('Slip saved locally!', 'success');
-      }
+      return true;
+    }
 
-      if (shouldPrint) {
-        setTimeout(() => {
-          window.print();
-        }, 250);
+    // ==========================================
+    // 1-CLICK DIRECT THERMAL PRINT & PNG IMAGE DOWNLOAD
+    // ==========================================
+    function handleDirectPrint() {
+      saveSlipLocally();
+      window.print();
+    }
+
+    async function downloadSlipImage() {
+      const slipEl = document.getElementById('printableSlip');
+      const slipId = document.getElementById('slipId').value.trim() || 'SLIP';
+      const custName = (document.getElementById('custName').value.trim() || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      saveSlipLocally();
+      showToast('Generating high-resolution PNG image...', 'info');
+
+      try {
+        // Temporarily remove shadow & outer border artifacts for clean thermal print capture
+        const prevShadow = slipEl.style.boxShadow;
+        slipEl.style.boxShadow = 'none';
+
+        const canvas = await html2canvas(slipEl, {
+          scale: 3, // 3x scale (~288 DPI) for razor-sharp thermal printer text
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          logging: false
+        });
+
+        slipEl.style.boxShadow = prevShadow;
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `${slipId}_${custName}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('PNG Image downloaded! Ready to print or share.', 'success');
+      } catch (err) {
+        console.error('Image generation error:', err);
+        showToast('Could not generate PNG image. Try Direct Print instead.', 'error');
       }
     }
 
-    async function syncFromCloud(silent = false) {
-      const scriptUrl = localStorage.getItem('slip_script_url');
-      if (!scriptUrl) {
-        if (!silent) showToast('Please add Google Apps Script URL in Setup first.', 'warning');
-        return;
-      }
-
-      if (!silent) showToast('Syncing customers & slips from Google Sheets...', 'info');
-      try {
-        const response = await fetch(`${scriptUrl}?action=syncAll`);
-        const data = await response.json();
-        if (data && data.status === 'success') {
-          if (Array.isArray(data.customers)) {
-            customersDB = data.customers;
-            localStorage.setItem('slip_customers', JSON.stringify(customersDB));
-          }
-          if (Array.isArray(data.slips) && data.slips.length > 0) {
-            slipsHistory = data.slips;
-            localStorage.setItem('slip_history', JSON.stringify(slipsHistory));
-          }
-          if (!silent) showToast(`Synced ${customersDB.length} customers & ${slipsHistory.length} slips!`, 'success');
-        }
-      } catch (err) {
-        if (!silent) showToast('Sync failed. Check your Web App URL & permissions.', 'error');
-      }
+    function clearFormForNext() {
+      document.getElementById('custPhone').value = '';
+      document.getElementById('custName').value = '';
+      document.getElementById('custAddress').value = '';
+      document.getElementById('custPincode').value = '';
+      document.getElementById('courierName').value = '';
+      document.getElementById('trackingId').value = '';
+      document.getElementById('weightInfo').value = '';
+      document.getElementById('extraCharge').value = 0;
+      document.getElementById('discount').value = 0;
+      document.getElementById('notes').value = '';
+      document.getElementById('itemsTableBody').innerHTML = '';
+      addItemRow('', 1, 0);
+      generateSlipId();
+      renderSlip();
+      showToast('Form cleared for new slip!', 'info');
     }
 
     function shareWhatsApp() {
+      saveSlipLocally();
       const sender = profiles[activeProfileIndex] || DEFAULT_PROFILE;
       const slipId = document.getElementById('slipId').value.trim();
       const custName = document.getElementById('custName').value.trim() || 'Customer';
@@ -1056,10 +1073,9 @@
     }
 
     // ==========================================
-    // SETUP MODAL (BUSINESS PROFILES & SCRIPT URL)
+    // SETUP MODAL & JSON BACKUP / RESTORE
     // ==========================================
     function openSetupModal() {
-      document.getElementById('cfgScriptUrl').value = localStorage.getItem('slip_script_url') || '';
       renderProfilesList();
       loadProfileIntoForm(activeProfileIndex);
       document.getElementById('setupModal').classList.remove('hidden');
@@ -1153,16 +1169,54 @@
       renderSlip();
     }
 
-    function saveGlobalSettings() {
-      const scriptUrl = document.getElementById('cfgScriptUrl').value.trim();
-      localStorage.setItem('slip_script_url', scriptUrl);
-      closeSetupModal();
-      renderSlip();
-      if (scriptUrl) {
-        syncFromCloud();
-      } else {
-        showToast('Settings saved!', 'success');
-      }
+    function exportBackupJson() {
+      const backupData = {
+        exportedAt: new Date().toISOString(),
+        profiles,
+        activeProfileIndex,
+        customersDB,
+        slipsHistory
+      };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SlipSystem_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup file exported!', 'success');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            profiles = parsed.profiles;
+            localStorage.setItem('slip_profiles', JSON.stringify(profiles));
+          }
+          if (Array.isArray(parsed.customersDB)) {
+            customersDB = parsed.customersDB;
+            localStorage.setItem('slip_customers', JSON.stringify(customersDB));
+          }
+          if (Array.isArray(parsed.slipsHistory)) {
+            slipsHistory = parsed.slipsHistory;
+            localStorage.setItem('slip_history', JSON.stringify(slipsHistory));
+          }
+          loadFromStorage();
+          renderProfilesList();
+          renderSlip();
+          showToast('Backup restored successfully!', 'success');
+        } catch (err) {
+          showToast('Invalid backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
     }
 
     // ==========================================
@@ -1193,7 +1247,7 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-10 text-sm text-slate-400 font-semibold">No saved slips found.</div>`;
+        container.innerHTML = `<div class="text-center py-10 text-sm text-slate-400 font-semibold">No saved slips found yet.</div>`;
         return;
       }
 
